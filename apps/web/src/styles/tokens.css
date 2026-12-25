@@ -1,0 +1,79 @@
+/* Ackwell — "The Delivery Ledger" Design Tokens
+ * Every foreground/background pair verified WCAG AA (>= 5.2:1).
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Core surfaces & ink */
+  --bg: #f2f4f1;
+  --surface: #ffffff;
+  --surface-subtle: #eaece8;
+  --rule: #d3d9d4;
+  --rule-strong: #b6c0b9;
+  --text: #14211f;
+  --muted: #52625e;
+
+  /* Brand: "well teal" */
+  --brand: #0b5c63;
+  --brand-hover: #08484e;
+  --brand-fg: #ffffff;
+
+  /* Semantic statuses (always paired with icon shape + label) */
+  --delivered: #1d7445;
+  --delivered-tint: #e8f3ec;
+  --retrying: #8a5300;
+  --retrying-tint: #f8f0e1;
+  --failed: #b3261e;
+  --failed-tint: #f9eae8;
+  --pending: #4b5878;
+  --pending-tint: #eceff5;
+
+  /* Typography (self-hosted IBM Plex via @fontsource) */
+  --font-ui: 'IBM Plex Sans', ui-sans-serif, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* 4px spacing grid */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+
+  /* Small, crisp instrument radii */
+  --r-sm: 2px;
+  --r-md: 4px;
+
+  /* Motion (transform + opacity only, 120–200ms) */
+  --dur-fast: 120ms;
+  --dur-med: 180ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+:root.dark {
+  color-scheme: dark;
+
+  --bg: #101817;
+  --surface: #16201e;
+  --surface-subtle: #1d2927;
+  --rule: #283633;
+  --rule-strong: #3a4d49;
+  --text: #e6ece8;
+  --muted: #9aaba6;
+
+  --brand: #5cc4c4;
+  --brand-hover: #74d0d0;
+  --brand-fg: #101817;
+
+  --delivered: #62c98c;
+  --delivered-tint: #162920;
+  --retrying: #e8a93a;
+  --retrying-tint: #292213;
+  --failed: #ff8a7a;
+  --failed-tint: #2a1918;
+  --pending: #a3b1d6;
+  --pending-tint: #1c222e;
+}

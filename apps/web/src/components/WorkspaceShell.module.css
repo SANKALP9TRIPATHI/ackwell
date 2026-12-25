@@ -1,0 +1,165 @@
+.shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.centered {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s-4);
+}
+
+.header {
+  height: 48px;
+  padding: 0 var(--s-4);
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.headerLeft {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+  flex-shrink: 0;
+}
+
+.slash {
+  color: var(--rule-strong);
+}
+
+.wsSelect {
+  max-width: 170px;
+  padding: 3px 6px;
+  font-size: 12px;
+  font-family: var(--font-mono);
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-sm);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.roleChip {
+  display: none;
+  font-size: 12px;
+  color: var(--muted);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-sm);
+  padding: 1px 6px;
+}
+
+.headerRight {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  flex-shrink: 0;
+}
+
+.userEmail {
+  display: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.nav {
+  background: var(--bg);
+  border-bottom: 1px solid var(--rule);
+  overflow-x: auto;
+}
+
+.navInner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 var(--s-4);
+  display: flex;
+  gap: var(--s-5);
+  white-space: nowrap;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+.tabActive {
+  color: var(--text);
+  font-weight: 600;
+  border-bottom-color: var(--brand);
+}
+
+.tabAlert {
+  color: var(--failed);
+}
+
+.dlqCount {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 0 5px;
+  border-radius: var(--r-sm);
+  background: var(--failed-tint);
+  color: var(--failed);
+}
+
+.main {
+  flex: 1;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--s-5) var(--s-4);
+}
+
+@media (min-width: 640px) {
+  .header {
+    padding: 0 var(--s-6);
+  }
+  .navInner {
+    padding: 0 var(--s-6);
+  }
+  .main {
+    padding: var(--s-6);
+  }
+  .roleChip {
+    display: inline-block;
+  }
+  .wsSelect {
+    max-width: 240px;
+  }
+}
+
+@media (min-width: 900px) {
+  .userEmail {
+    display: inline;
+  }
+}

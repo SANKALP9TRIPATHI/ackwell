@@ -1,0 +1,90 @@
+# Render Free-Tier Blueprint for Ackwell backend services
+# Docs: https://render.com/docs/blueprint-spec
+# NOTE: Set all `sync: false` secrets in the Render dashboard — NEVER commit real values.
+
+services:
+  - type: web
+    name: ackwell-auth-service
+    runtime: docker
+    plan: free
+    dockerfilePath: ./infra/docker/Dockerfile.node
+    dockerContext: .
+    dockerBuildArgs:
+      - key: SERVICE
+        value: auth-service
+    healthCheckPath: /auth/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: AUTH_PORT
+        value: '4001'
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: JWT_PRIVATE_KEY_PEM
+        sync: false
+      - key: JWT_PUBLIC_KEY_PEM
+        sync: false
+      - key: JWT_KEY_ID
+        value: ackwell-key-1
+      - key: JWT_ISSUER
+        value: ackwell-auth
+      - key: JWT_AUDIENCE
+        value: ackwell-api
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: FRONTEND_BASE_URL
+        sync: false
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      - key: GITHUB_CALLBACK_URL
+        sync: false
+
+  - type: web
+    name: ackwell-core-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./infra/docker/Dockerfile.node
+    dockerContext: .
+    dockerBuildArgs:
+      - key: SERVICE
+        value: core-api
+    healthCheckPath: /ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: API_PORT
+        value: '4000'
+      - key: INSTANCE_ID
+        value: render-core-1
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: AUTH_JWKS_URL
+        sync: false
+      - key: JWT_ISSUER
+        value: ackwell-auth
+      - key: JWT_AUDIENCE
+        value: ackwell-api
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: SIGNING_KEY_ENCRYPTION_SECRET
+        sync: false
+      - key: ALLOW_PRIVATE_WEBHOOK_TARGETS
+        value: 'false'
+      - key: METRICS_TOKEN
+        sync: false
+      - key: RUN_WORKER
+        value: 'false'
+      - key: RATE_LIMIT_API_PER_MIN
+        value: '120'
+      - key: RATE_LIMIT_INGEST_PER_MIN
+        value: '60'
