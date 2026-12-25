@@ -1,0 +1,139 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ackwell}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ackwell_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-ackwell}
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-ackwell} -d ${POSTGRES_DB:-ackwell}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ['redis-server', '--appendonly', 'yes']
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  auth-service:
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile.node
+      args:
+        SERVICE: auth-service
+    env_file:
+      - ../.env
+    environment:
+      AUTH_PORT: 4001
+      DATABASE_URL: postgres://ackwell:ackwell_dev@postgres:5432/ackwell
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://localhost:4001/auth/health || exit 1']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  core-api-1:
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile.node
+      args:
+        SERVICE: core-api
+    env_file:
+      - ../.env
+    environment:
+      API_PORT: 4000
+      INSTANCE_ID: core-api-1
+      DATABASE_URL: postgres://ackwell:ackwell_dev@postgres:5432/ackwell
+      REDIS_URL: redis://redis:6379
+      AUTH_JWKS_URL: http://auth-service:4001/.well-known/jwks.json
+      RUN_WORKER: 'false'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      auth-service:
+        condition: service_started
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://localhost:4000/ready || exit 1']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  core-api-2:
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile.node
+      args:
+        SERVICE: core-api
+    env_file:
+      - ../.env
+    environment:
+      API_PORT: 4000
+      INSTANCE_ID: core-api-2
+      DATABASE_URL: postgres://ackwell:ackwell_dev@postgres:5432/ackwell
+      REDIS_URL: redis://redis:6379
+      AUTH_JWKS_URL: http://auth-service:4001/.well-known/jwks.json
+      RUN_WORKER: 'false'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      auth-service:
+        condition: service_started
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://localhost:4000/ready || exit 1']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  worker:
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile.node
+      args:
+        SERVICE: worker
+    env_file:
+      - ../.env
+    environment:
+      WORKER_ID: worker-1
+      DATABASE_URL: postgres://ackwell:ackwell_dev@postgres:5432/ackwell
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - '8080:80'
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - auth-service
+      - core-api-1
+      - core-api-2
+
+volumes:
+  postgres_data:
+  redis_data:

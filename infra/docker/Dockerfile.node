@@ -1,0 +1,44 @@
+# Multi-stage Dockerfile for Ackwell Node.js services (auth-service, core-api, worker)
+# Build from repo root:
+#   docker build -f infra/docker/Dockerfile.node --build-arg SERVICE=core-api -t ackwell-core-api .
+
+FROM node:24-alpine AS builder
+WORKDIR /app
+
+ARG SERVICE
+RUN test -n "$SERVICE"
+
+# Copy workspace manifests + lockfile first for Docker layer caching & reproducible builds
+COPY package.json package-lock.json tsconfig.base.json ./
+COPY packages/shared/package.json ./packages/shared/
+COPY apps/auth-service/package.json ./apps/auth-service/
+COPY apps/core-api/package.json ./apps/core-api/
+COPY apps/worker/package.json ./apps/worker/
+
+RUN npm ci --ignore-scripts
+
+# Copy source and build shared package + target service
+COPY packages/shared ./packages/shared
+COPY apps/${SERVICE} ./apps/${SERVICE}
+
+RUN npm run build --workspace=@ackwell/shared \
+  && npm run build --workspace=@ackwell/${SERVICE}
+
+FROM node:24-alpine AS runtime
+WORKDIR /app
+
+ARG SERVICE
+ENV NODE_ENV=production
+ENV SERVICE_NAME=${SERVICE}
+
+COPY --from=builder /app/package.json ./
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/packages/shared/package.json ./packages/shared/
+COPY --from=builder /app/packages/shared/dist ./packages/shared/dist
+COPY --from=builder /app/apps/${SERVICE}/package.json ./apps/${SERVICE}/
+COPY --from=builder /app/apps/${SERVICE}/dist ./apps/${SERVICE}/dist
+
+# Run as non-root user for container security
+USER node
+
+CMD ["sh", "-c", "node apps/${SERVICE_NAME}/dist/$( [ \"$SERVICE_NAME\" = \"worker\" ] && echo index.js || echo server.js )"]

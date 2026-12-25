@@ -1,0 +1,28 @@
+{
+  "name": "ackwell",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Production-grade multi-tenant webhook delivery service",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "build": "npm run build --workspace=@ackwell/shared && npm run build --workspaces --if-present",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "format": "prettier --write \"**/*.{ts,tsx,js,json,md,yml,yaml}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,json,md,yml,yaml}\""
+  },
+  "devDependencies": {
+    "prettier": "^3.5.0",
+    "typescript": "^5.8.0",
+    "vitest": "^5.1.0",
+    "@types/node": "^22.0.0"
+  }
+}

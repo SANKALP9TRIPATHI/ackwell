@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+.npm/
+
+# Builds
+dist/
+build/
+*.tsbuildinfo
+
+# Environment & secrets (NEVER commit!)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Logs & OS
+*.log
+.DS_Store
+
+# Coverage & test output
+coverage/
