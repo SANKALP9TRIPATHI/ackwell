@@ -28,5 +28,6 @@
    - Uses built-in `npm` workspaces (`npm 11.13.0` on local `Node v24.16.0`), avoiding extra CLI installs in local dev, Dockerfiles, and CI.
 
 ## Consequences
+
 - **Positive:** Consistent cross-service error handling, correlation tracing, index-friendly non-enumerable IDs, and zero extra tooling setup.
 - **Negative / Trade-offs:** UUIDs take 16 bytes vs 8 bytes for `BIGINT` (negligible at portfolio scale); `npm` workspaces have slightly less strict phantom-dependency enforcement than `pnpm` (mitigated via ESLint/import discipline and clean `package.json` manifests).

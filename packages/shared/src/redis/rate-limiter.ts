@@ -74,9 +74,7 @@ export class InMemoryRateLimiter implements RateLimiter {
     bucket.count += 1;
     const allowed = bucket.count <= limit;
     const remaining = Math.max(0, limit - bucket.count);
-    const retryAfterSeconds = allowed
-      ? 0
-      : Math.max(1, Math.ceil((bucket.resetAtMs - now) / 1000));
+    const retryAfterSeconds = allowed ? 0 : Math.max(1, Math.ceil((bucket.resetAtMs - now) / 1000));
 
     return {
       allowed,

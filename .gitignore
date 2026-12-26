@@ -17,6 +17,8 @@ build/
 # Logs & OS
 *.log
 .DS_Store
+DEPLOYMENT.md
+PORTFOLIO.md
 
 # Coverage & test output
 coverage/

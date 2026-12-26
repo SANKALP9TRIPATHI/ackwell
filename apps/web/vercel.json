@@ -1,5 +1,8 @@
 {
   "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/auth/(.*)", "destination": "/api/auth/$1" },
+    { "source": "/v1/(.*)", "destination": "/api/v1/$1" },
+    { "source": "/.well-known/jwks.json", "destination": "/api/.well-known/jwks.json" },
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]
 }

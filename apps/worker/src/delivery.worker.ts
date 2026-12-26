@@ -10,7 +10,11 @@ import {
 } from '@ackwell/shared';
 import { eq, inArray, sql } from 'drizzle-orm';
 import type { Logger } from 'pino';
-import { classifyHttpStatus, computeRetryDelayMs, DEFAULT_RETRY_DELAYS_SECONDS } from './backoff.js';
+import {
+  classifyHttpStatus,
+  computeRetryDelayMs,
+  DEFAULT_RETRY_DELAYS_SECONDS,
+} from './backoff.js';
 import type { OutboundHttpClient } from './outbound-http.js';
 
 export interface ClaimedDeliveryJob {
@@ -292,9 +296,7 @@ export class DeliveryWorker {
       nextStatus = 'dead';
     } else {
       nextStatus = 'pending';
-      nextAttemptAt = new Date(
-        Date.now() + computeRetryDelayMs(attemptNumber, this.retrySchedule),
-      );
+      nextAttemptAt = new Date(Date.now() + computeRetryDelayMs(attemptNumber, this.retrySchedule));
     }
 
     await this.repo.recordAttemptAndTransition({

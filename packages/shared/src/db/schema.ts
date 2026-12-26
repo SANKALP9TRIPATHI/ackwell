@@ -51,13 +51,15 @@ import { uuidv7 } from '../ids/uuidv7.js';
 //
 // Write `export const users = ...` below:
 export const users = pgTable('users', {
-    id: uuid('id').primaryKey().$defaultFn(() => uuidv7()),
-    email: text('email').notNull().unique(),
-    passwordHash: text('password_hash'),
-    displayName: text('display_name').notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
-})
+  id: uuid('id')
+    .primaryKey()
+    .$defaultFn(() => uuidv7()),
+  email: text('email').notNull().unique(),
+  passwordHash: text('password_hash'),
+  displayName: text('display_name').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
 
 // -----------------------------------------------------------------------------
 // TODO (YOU — Table 2 of 3): `oauthAccounts` (DB table: "oauth_accounts")
@@ -82,16 +84,23 @@ export const users = pgTable('users', {
 //   - What happens if two OAuth callbacks race at the same millisecond?
 //
 // Write `export const oauthAccounts = ...` below:
-export const oauthAccounts = pgTable('oauth_accounts', {
-    id: uuid('id').primaryKey().$defaultFn(() => uuidv7()),
-    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+export const oauthAccounts = pgTable(
+  'oauth_accounts',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .$defaultFn(() => uuidv7()),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
     provider: text('provider').notNull(),
     providerUserId: text('provider_user_id').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-},
-    (table) => [
-        uniqueIndex('oauth_accounts_provider_user_uidx').on(table.provider, table.providerUserId),
-    ]);
+  },
+  (table) => [
+    uniqueIndex('oauth_accounts_provider_user_uidx').on(table.provider, table.providerUserId),
+  ],
+);
 
 // -----------------------------------------------------------------------------
 // TODO (YOU — Table 3 of 3): `refreshTokens` (DB table: "refresh_tokens")
@@ -116,21 +125,28 @@ export const oauthAccounts = pgTable('oauth_accounts', {
 //     .where(sql`${table.revokedAt} IS NULL`)
 //
 // Write `export const refreshTokens = ...` below:
-export const refreshTokens = pgTable('refresh_tokens', {
-    id: uuid('id').primaryKey().$defaultFn(() => uuidv7()),
-    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+export const refreshTokens = pgTable(
+  'refresh_tokens',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .$defaultFn(() => uuidv7()),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
     familyId: uuid('family_id').notNull(),
     tokenHash: text('token_hash').notNull().unique(),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
     replacedById: uuid('replaced_by_id'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-},
-    (table) => [
-        index('refresh_tokens_active_family_idx')
-            .on(table.familyId)
-            .where(sql`${table.revokedAt} IS NULL`)
-    ]);
+  },
+  (table) => [
+    index('refresh_tokens_active_family_idx')
+      .on(table.familyId)
+      .where(sql`${table.revokedAt} IS NULL`),
+  ],
+);
 
 // -----------------------------------------------------------------------------
 // TODO (Optional, nice for repos): Export inferred TypeScript row types

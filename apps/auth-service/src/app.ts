@@ -3,10 +3,12 @@ import {
   createHttpLoggerMiddleware,
   createRequestIdMiddleware,
   NotFoundError,
+  RateLimitError,
+  type RateLimiter,
 } from '@ackwell/shared';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
-import express, { type Express } from 'express';
+import express, { type Express, type RequestHandler } from 'express';
 import helmet from 'helmet';
 import type { Logger } from 'pino';
 import { AuthController } from './modules/auth/auth.controller.js';
@@ -26,6 +28,34 @@ export interface AuthAppDeps {
   allowedOrigins: string[];
   frontendBaseUrl: string;
   refreshTokenTtlSeconds: number;
+  rateLimiter?: RateLimiter;
+  rateLimitAuthPerMin?: number;
+}
+
+function createAuthRateLimitMiddleware(
+  limiter: RateLimiter,
+  limitPerMin: number,
+  logger: Logger,
+): RequestHandler {
+  return async (req, res, next) => {
+    try {
+      const ip = req.ip ?? 'unknown';
+      const result = await limiter.consume(`auth:ip:${ip}`, limitPerMin, 60);
+      res.setHeader('X-RateLimit-Limit', String(result.limit));
+      res.setHeader('X-RateLimit-Remaining', String(result.remaining));
+      res.setHeader('X-RateLimit-Reset', String(Math.ceil(result.resetAtMs / 1000)));
+      if (!result.allowed) {
+        res.setHeader('Retry-After', String(result.retryAfterSeconds));
+        next(new RateLimitError(result.retryAfterSeconds));
+        return;
+      }
+      next();
+    } catch (err) {
+      // Log and fail open so a brief Redis blip doesn't lock out all users
+      logger.warn({ err, requestId: req.requestId }, 'auth_rate_limiter_unavailable');
+      next();
+    }
+  };
 }
 
 /**
@@ -67,8 +97,12 @@ export function createAuthApp(deps: AuthAppDeps): Express {
     frontendBaseUrl: deps.frontendBaseUrl,
   });
 
+  const authRateLimit = deps.rateLimiter
+    ? createAuthRateLimitMiddleware(deps.rateLimiter, deps.rateLimitAuthPerMin ?? 10, deps.logger)
+    : undefined;
+
   app.get('/.well-known/jwks.json', controller.jwks);
-  app.use('/auth', createAuthRouter(controller));
+  app.use('/auth', createAuthRouter(controller, authRateLimit ? { authRateLimit } : {}));
 
   app.use((_req, _res, next) => {
     next(new NotFoundError('Route not found'));

@@ -111,25 +111,28 @@ export default function ApiKeysPage() {
             color: 'var(--muted)',
           }}
         >
-          Read-only access (<span className="mono">{workspace.role}</span>). Only owners and admins can create or revoke API keys.
+          Read-only access (<span className="mono">{workspace.role}</span>). Only owners and admins
+          can create or revoke API keys.
         </div>
       )}
 
       {error !== null && <ErrorNotice error={error} onRetry={load} />}
 
       {rawKey && (
-        <CopyOnceSecret
-          label="New API key"
-          secret={rawKey}
-          onDismiss={() => setRawKey(null)}
-        />
+        <CopyOnceSecret label="New API key" secret={rawKey} onDismiss={() => setRawKey(null)} />
       )}
 
       {writeAllowed && (
         <form
           onSubmit={handleCreate}
           className="panel"
-          style={{ padding: '14px', display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'flex-end' }}
+          style={{
+            padding: '14px',
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '8px',
+            alignItems: 'flex-end',
+          }}
         >
           <label className="field" style={{ flex: '1 1 220px' }}>
             <span className="field-label">Key label</span>
@@ -157,9 +160,22 @@ export default function ApiKeysPage() {
         />
       ) : (
         <div className="panel" style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
+          <table
+            style={{
+              width: '100%',
+              borderCollapse: 'collapse',
+              fontSize: '12px',
+              textAlign: 'left',
+            }}
+          >
             <thead>
-              <tr style={{ background: 'var(--surface-subtle)', borderBottom: '1px solid var(--rule)', color: 'var(--muted)' }}>
+              <tr
+                style={{
+                  background: 'var(--surface-subtle)',
+                  borderBottom: '1px solid var(--rule)',
+                  color: 'var(--muted)',
+                }}
+              >
                 <th style={{ padding: '8px 12px', fontWeight: 500 }}>Label</th>
                 <th style={{ padding: '8px 8px', fontWeight: 500 }}>Prefix</th>
                 <th style={{ padding: '8px 8px', fontWeight: 500 }}>Status</th>

@@ -1,9 +1,21 @@
-import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
+import { useMemo, useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router';
 import { getGitHubOAuthUrl } from '../api/client';
 import { ErrorNotice } from '../components/LedgerFeedback';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+
+const PASSWORD_RULES = [
+  { id: 'len', label: 'At least 10 characters', test: (p: string) => p.length >= 10 },
+  { id: 'upper', label: 'One uppercase letter (A–Z)', test: (p: string) => /[A-Z]/.test(p) },
+  { id: 'lower', label: 'One lowercase letter (a–z)', test: (p: string) => /[a-z]/.test(p) },
+  { id: 'num', label: 'One number (0–9)', test: (p: string) => /[0-9]/.test(p) },
+  {
+    id: 'sym',
+    label: 'One special character (!@#$…)',
+    test: (p: string) => /[^A-Za-z0-9]/.test(p),
+  },
+] as const;
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -17,8 +29,15 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
+  const ruleStatus = useMemo(
+    () => PASSWORD_RULES.map((rule) => ({ ...rule, met: rule.test(password) })),
+    [password],
+  );
+  const allPasswordRulesMet = ruleStatus.every((r) => r.met);
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (mode === 'register' && !allPasswordRulesMet) return;
     setBusy(true);
     setError(null);
     try {
@@ -46,21 +65,47 @@ export default function LoginPage() {
         padding: '16px',
       }}
     >
-      <div style={{ width: '100%', maxWidth: '380px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <div
+        style={{
+          width: '100%',
+          maxWidth: '400px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '16px',
+        }}
+      >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <rect x="1" y="1" width="14" height="14" rx="2" stroke="var(--brand)" strokeWidth="1.5" />
-              <path d="M4 8.5L6.8 11L12 5" stroke="var(--brand)" strokeWidth="1.7" strokeLinecap="square" />
+              <rect
+                x="1"
+                y="1"
+                width="14"
+                height="14"
+                rx="2"
+                stroke="var(--brand)"
+                strokeWidth="1.5"
+              />
+              <path
+                d="M4 8.5L6.8 11L12 5"
+                stroke="var(--brand)"
+                strokeWidth="1.7"
+                strokeLinecap="square"
+              />
             </svg>
-            <span style={{ fontWeight: 600, fontSize: '16px', letterSpacing: '-0.01em' }}>Ackwell</span>
+            <span style={{ fontWeight: 600, fontSize: '16px', letterSpacing: '-0.01em' }}>
+              Ackwell
+            </span>
           </div>
           <button type="button" className="btn btn-sm" onClick={toggleTheme}>
             {theme === 'light' ? 'Dark' : 'Light'}
           </button>
         </div>
 
-        <section className="panel enter-subtle" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <section
+          className="panel enter-subtle"
+          style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}
+        >
           <div>
             <h1 style={{ margin: 0, fontSize: '18px', fontWeight: 600, letterSpacing: '-0.01em' }}>
               {mode === 'login' ? 'Sign in to Delivery Ledger' : 'Create Ackwell account'}
@@ -72,7 +117,10 @@ export default function LoginPage() {
 
           {error !== null && <ErrorNotice error={error} />}
 
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <form
+            onSubmit={handleSubmit}
+            style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
+          >
             {mode === 'register' && (
               <label className="field">
                 <span className="field-label">Display name</span>
@@ -107,15 +155,60 @@ export default function LoginPage() {
                 className="input"
                 type="password"
                 autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                minLength={mode === 'register' ? 8 : 1}
+                minLength={mode === 'register' ? 10 : 1}
+                maxLength={128}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder={mode === 'register' ? 'At least 8 characters' : '••••••••'}
+                aria-describedby={mode === 'register' ? 'password-rules' : undefined}
+                placeholder={mode === 'register' ? 'Strong passphrase (10+ chars)' : '••••••••'}
               />
             </label>
 
-            <button type="submit" className="btn btn-primary" disabled={busy}>
+            {mode === 'register' && (
+              <ul
+                id="password-rules"
+                aria-label="Password requirements"
+                style={{
+                  listStyle: 'none',
+                  margin: 0,
+                  padding: '8px 10px',
+                  background: 'var(--bg)',
+                  border: '1px solid var(--rule)',
+                  borderRadius: 'var(--r-sm)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '4px',
+                  fontSize: '12px',
+                }}
+              >
+                {ruleStatus.map((rule) => (
+                  <li
+                    key={rule.id}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      color: rule.met ? 'var(--delivered)' : 'var(--muted)',
+                    }}
+                  >
+                    <span className="mono" aria-hidden="true" style={{ fontWeight: 700 }}>
+                      {rule.met ? '✓' : '○'}
+                    </span>
+                    <span>
+                      {rule.label}
+                      <span className="sr-only">{rule.met ? ' (met)' : ' (not met)'}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={busy || (mode === 'register' && !allPasswordRulesMet)}
+            >
               {busy ? 'Working…' : mode === 'login' ? 'Sign in' : 'Create account'}
             </button>
           </form>
@@ -141,6 +234,18 @@ export default function LoginPage() {
             <span>Continue with GitHub</span>
           </a>
 
+          <Link
+            to="/demo"
+            className="btn"
+            style={{
+              textDecoration: 'none',
+              borderColor: 'var(--brand)',
+              color: 'var(--brand)',
+            }}
+          >
+            Open interactive demo (no sign-in)
+          </Link>
+
           <button
             type="button"
             onClick={() => {
@@ -161,7 +266,10 @@ export default function LoginPage() {
           </button>
         </section>
 
-        <p className="mono" style={{ margin: 0, fontSize: '12px', color: 'var(--muted)', textAlign: 'center' }}>
+        <p
+          className="mono"
+          style={{ margin: 0, fontSize: '12px', color: 'var(--muted)', textAlign: 'center' }}
+        >
           Access tokens stay in memory · Refresh via HttpOnly cookie
         </p>
       </div>

@@ -34,8 +34,14 @@ import type {
 class InMemoryCoreRepository implements CoreRepository {
   users = new Map<string, { email: string; displayName: string }>([
     ['01940000-0000-7000-8000-000000000001', { email: 'owner@example.com', displayName: 'Owner' }],
-    ['01940000-0000-7000-8000-000000000002', { email: 'viewer@example.com', displayName: 'Viewer' }],
-    ['01940000-0000-7000-8000-000000000003', { email: 'outsider@example.com', displayName: 'Outsider' }],
+    [
+      '01940000-0000-7000-8000-000000000002',
+      { email: 'viewer@example.com', displayName: 'Viewer' },
+    ],
+    [
+      '01940000-0000-7000-8000-000000000003',
+      { email: 'outsider@example.com', displayName: 'Outsider' },
+    ],
   ]);
   workspaces: Workspace[] = [];
   members: WorkspaceMember[] = [];
@@ -48,7 +54,12 @@ class InMemoryCoreRepository implements CoreRepository {
   async createWorkspaceWithOwner(name: string, slug: string, ownerUserId: string) {
     const ws: Workspace = { id: uuidv7(), name, slug, createdAt: new Date() };
     this.workspaces.push(ws);
-    this.members.push({ workspaceId: ws.id, userId: ownerUserId, role: 'owner', createdAt: new Date() });
+    this.members.push({
+      workspaceId: ws.id,
+      userId: ownerUserId,
+      role: 'owner',
+      createdAt: new Date(),
+    });
     return ws;
   }
   async listWorkspacesForUser(userId: string): Promise<WorkspaceWithRole[]> {
@@ -81,7 +92,9 @@ class InMemoryCoreRepository implements CoreRepository {
   }
   async removeMember(workspaceId: string, userId: string) {
     const before = this.members.length;
-    this.members = this.members.filter((x) => !(x.workspaceId === workspaceId && x.userId === userId));
+    this.members = this.members.filter(
+      (x) => !(x.workspaceId === workspaceId && x.userId === userId),
+    );
     return this.members.length < before;
   }
   async countOwners(workspaceId: string) {
@@ -90,13 +103,27 @@ class InMemoryCoreRepository implements CoreRepository {
   async listApiKeys(workspaceId: string) {
     return this.apiKeys.filter((k) => k.workspaceId === workspaceId);
   }
-  async createApiKey(input: { workspaceId: string; name: string; keyPrefix: string; keyHash: string; createdBy: string }) {
-    const row: ApiKey = { id: uuidv7(), ...input, lastUsedAt: null, revokedAt: null, createdAt: new Date() };
+  async createApiKey(input: {
+    workspaceId: string;
+    name: string;
+    keyPrefix: string;
+    keyHash: string;
+    createdBy: string;
+  }) {
+    const row: ApiKey = {
+      id: uuidv7(),
+      ...input,
+      lastUsedAt: null,
+      revokedAt: null,
+      createdAt: new Date(),
+    };
     this.apiKeys.push(row);
     return row;
   }
   async revokeApiKey(workspaceId: string, keyId: string) {
-    const k = this.apiKeys.find((x) => x.workspaceId === workspaceId && x.id === keyId && !x.revokedAt);
+    const k = this.apiKeys.find(
+      (x) => x.workspaceId === workspaceId && x.id === keyId && !x.revokedAt,
+    );
     if (!k) return false;
     k.revokedAt = new Date();
     return true;
@@ -134,11 +161,15 @@ class InMemoryCoreRepository implements CoreRepository {
   }
   async deleteEndpoint(workspaceId: string, endpointId: string) {
     const before = this.endpoints.length;
-    this.endpoints = this.endpoints.filter((e) => !(e.workspaceId === workspaceId && e.id === endpointId));
+    this.endpoints = this.endpoints.filter(
+      (e) => !(e.workspaceId === workspaceId && e.id === endpointId),
+    );
     return this.endpoints.length < before;
   }
   async findEventByIdempotencyKey(workspaceId: string, key: string) {
-    return this.events.find((e) => e.workspaceId === workspaceId && e.idempotencyKey === key) ?? null;
+    return (
+      this.events.find((e) => e.workspaceId === workspaceId && e.idempotencyKey === key) ?? null
+    );
   }
   async ingestEventAndDeliveries(input: IngestEventTxInput): Promise<IngestEventTxResult> {
     const event: EventRecord = {
@@ -176,7 +207,12 @@ class InMemoryCoreRepository implements CoreRepository {
   }
   async listEvents(workspaceId: string, limit: number, cursor?: string, eventType?: string) {
     return this.events
-      .filter((e) => e.workspaceId === workspaceId && (!cursor || e.id < cursor) && (!eventType || e.eventType === eventType))
+      .filter(
+        (e) =>
+          e.workspaceId === workspaceId &&
+          (!cursor || e.id < cursor) &&
+          (!eventType || e.eventType === eventType),
+      )
       .sort((a, b) => (a.id < b.id ? 1 : -1))
       .slice(0, limit);
   }
@@ -246,13 +282,19 @@ class InMemoryCoreRepository implements CoreRepository {
   }
   async getWorkspaceMetrics(workspaceId: string): Promise<WorkspaceMetrics> {
     const wsDel = this.deliveries.filter((d) => d.workspaceId === workspaceId);
-    const deliveriesByStatus: Record<DeliveryStatus, number> = { pending: 0, processing: 0, delivered: 0, dead: 0 };
+    const deliveriesByStatus: Record<DeliveryStatus, number> = {
+      pending: 0,
+      processing: 0,
+      delivered: 0,
+      dead: 0,
+    };
     for (const d of wsDel) deliveriesByStatus[d.status] += 1;
     const finished = deliveriesByStatus.delivered + deliveriesByStatus.dead;
     return {
       totalEvents: this.events.filter((e) => e.workspaceId === workspaceId).length,
       deliveriesByStatus,
-      successRatePercent: finished === 0 ? 100 : Math.round((deliveriesByStatus.delivered / finished) * 1000) / 10,
+      successRatePercent:
+        finished === 0 ? 100 : Math.round((deliveriesByStatus.delivered / finished) * 1000) / 10,
     };
   }
 }
@@ -341,21 +383,27 @@ describe('Core API HTTP Integration', () => {
 
     // Outsider & viewer RBAC checks
     expect(
-      (await fetch(`${baseUrl}/v1/workspaces/${workspace.id}/endpoints`, {
-        headers: { Authorization: 'Bearer outsider' },
-      })).status,
+      (
+        await fetch(`${baseUrl}/v1/workspaces/${workspace.id}/endpoints`, {
+          headers: { Authorization: 'Bearer outsider' },
+        })
+      ).status,
     ).toBe(403);
     expect(
-      (await fetch(`${baseUrl}/v1/workspaces/${workspace.id}/endpoints`, {
-        headers: { Authorization: 'Bearer viewer' },
-      })).status,
+      (
+        await fetch(`${baseUrl}/v1/workspaces/${workspace.id}/endpoints`, {
+          headers: { Authorization: 'Bearer viewer' },
+        })
+      ).status,
     ).toBe(200);
     expect(
-      (await fetch(`${baseUrl}/v1/workspaces/${workspace.id}/endpoints`, {
-        method: 'POST',
-        headers: { Authorization: 'Bearer viewer', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: 'https://hooks.example.com/a', eventTypes: ['*'] }),
-      })).status,
+      (
+        await fetch(`${baseUrl}/v1/workspaces/${workspace.id}/endpoints`, {
+          method: 'POST',
+          headers: { Authorization: 'Bearer viewer', 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: 'https://hooks.example.com/a', eventTypes: ['*'] }),
+        })
+      ).status,
     ).toBe(403);
 
     // SSRF target blocked
@@ -376,9 +424,12 @@ describe('Core API HTTP Integration', () => {
     const epBody = (await epRes.json()) as { endpoint: { id: string }; signingSecret: string };
     expect(epBody.signingSecret.startsWith('whsec_')).toBe(true);
 
-    const getEp = await fetch(`${baseUrl}/v1/workspaces/${workspace.id}/endpoints/${epBody.endpoint.id}`, {
-      headers: { Authorization: 'Bearer owner' },
-    });
+    const getEp = await fetch(
+      `${baseUrl}/v1/workspaces/${workspace.id}/endpoints/${epBody.endpoint.id}`,
+      {
+        headers: { Authorization: 'Bearer owner' },
+      },
+    );
     expect('signingSecret' in (await getEp.json())).toBe(false);
 
     // Create API key (rawKey returned once)
@@ -401,7 +452,11 @@ describe('Core API HTTP Integration', () => {
       body: JSON.stringify({ type: 'order.created', data: { orderId: 'ord_99' } }),
     });
     expect(ingest1.status).toBe(202);
-    const body1 = (await ingest1.json()) as { eventId: string; deliveriesQueued: number; deduplicated: boolean };
+    const body1 = (await ingest1.json()) as {
+      eventId: string;
+      deliveriesQueued: number;
+      deduplicated: boolean;
+    };
     expect(body1.deliveriesQueued).toBe(1);
     expect(body1.deduplicated).toBe(false);
 
@@ -416,7 +471,11 @@ describe('Core API HTTP Integration', () => {
       body: JSON.stringify({ type: 'order.created', data: { orderId: 'ord_99' } }),
     });
     expect(ingest2.status).toBe(200);
-    const body2 = (await ingest2.json()) as { eventId: string; deliveriesQueued: number; deduplicated: boolean };
+    const body2 = (await ingest2.json()) as {
+      eventId: string;
+      deliveriesQueued: number;
+      deduplicated: boolean;
+    };
     expect(body2.eventId).toBe(body1.eventId);
     expect(body2.deduplicated).toBe(true);
     expect(body2.deliveriesQueued).toBe(0);
@@ -439,7 +498,11 @@ describe('Core API HTTP Integration', () => {
       { method: 'POST', headers: { Authorization: 'Bearer owner' } },
     );
     expect(replayRes.status).toBe(202);
-    const replayBody = (await replayRes.json()) as { deliveryId: string; replayedFromId: string; status: string };
+    const replayBody = (await replayRes.json()) as {
+      deliveryId: string;
+      replayedFromId: string;
+      status: string;
+    };
     expect(replayBody.replayedFromId).toBe(originalDelivery.id);
     expect(replayBody.status).toBe('pending');
     expect(repo.deliveries).toHaveLength(2); // original history preserved!

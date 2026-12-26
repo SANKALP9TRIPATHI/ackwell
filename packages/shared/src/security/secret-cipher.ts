@@ -39,10 +39,7 @@ export class SecretCipher {
       authTagLength: AUTH_TAG_LENGTH_BYTES,
     });
     decipher.setAuthTag(encrypted.authTag);
-    const plaintext = Buffer.concat([
-      decipher.update(encrypted.ciphertext),
-      decipher.final(),
-    ]);
+    const plaintext = Buffer.concat([decipher.update(encrypted.ciphertext), decipher.final()]);
     return plaintext.toString('utf8');
   }
 }

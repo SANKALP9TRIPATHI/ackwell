@@ -103,20 +103,22 @@ export function createCoreApp(deps: CoreAppDeps): Express {
     }
     const uptimeSec = Math.floor((Date.now() - startedAt) / 1000);
     res.setHeader('Content-Type', 'text/plain; version=0.0.4; charset=utf-8');
-    res.status(200).send(
-      [
-        '# HELP ackwell_http_requests_total Total HTTP requests handled by this instance',
-        '# TYPE ackwell_http_requests_total counter',
-        `ackwell_http_requests_total{instance="${deps.instanceId}"} ${totalRequests}`,
-        '# HELP ackwell_http_errors_total Total 5xx HTTP responses handled by this instance',
-        '# TYPE ackwell_http_errors_total counter',
-        `ackwell_http_errors_total{instance="${deps.instanceId}"} ${totalErrors}`,
-        '# HELP ackwell_uptime_seconds Instance uptime in seconds',
-        '# TYPE ackwell_uptime_seconds gauge',
-        `ackwell_uptime_seconds{instance="${deps.instanceId}"} ${uptimeSec}`,
-        '',
-      ].join('\n'),
-    );
+    res
+      .status(200)
+      .send(
+        [
+          '# HELP ackwell_http_requests_total Total HTTP requests handled by this instance',
+          '# TYPE ackwell_http_requests_total counter',
+          `ackwell_http_requests_total{instance="${deps.instanceId}"} ${totalRequests}`,
+          '# HELP ackwell_http_errors_total Total 5xx HTTP responses handled by this instance',
+          '# TYPE ackwell_http_errors_total counter',
+          `ackwell_http_errors_total{instance="${deps.instanceId}"} ${totalErrors}`,
+          '# HELP ackwell_uptime_seconds Instance uptime in seconds',
+          '# TYPE ackwell_uptime_seconds gauge',
+          `ackwell_uptime_seconds{instance="${deps.instanceId}"} ${uptimeSec}`,
+          '',
+        ].join('\n'),
+      );
   });
 
   app.get('/docs.json', (_req, res) => {

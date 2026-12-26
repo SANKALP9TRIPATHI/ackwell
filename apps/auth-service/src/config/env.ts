@@ -5,6 +5,11 @@ const envSchema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   AUTH_PORT: z.coerce.number().int().min(1).max(65535).default(4001),
   DATABASE_URL: z.string().min(1),
+  REDIS_URL: z.string().min(1),
+  DB_POOL_MAX: z.coerce.number().int().min(1).max(50).default(5),
+  DB_IDLE_TIMEOUT_MS: z.coerce.number().int().min(1000).max(300_000).default(30_000),
+  DB_CONN_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30_000).default(5_000),
+  RATE_LIMIT_AUTH_PER_MIN: z.coerce.number().int().positive().default(10),
   JWT_PRIVATE_KEY_PEM: z.string().min(1),
   JWT_PUBLIC_KEY_PEM: z.string().min(1),
   JWT_KEY_ID: z.string().min(1).default('ackwell-key-1'),
@@ -24,6 +29,13 @@ export interface AuthEnv {
   logLevel: string;
   port: number;
   databaseUrl: string;
+  redisUrl: string;
+  dbPool: {
+    max: number;
+    idleTimeoutMillis: number;
+    connectionTimeoutMillis: number;
+  };
+  rateLimitAuthPerMin: number;
   jwtPrivateKeyPem: string;
   jwtPublicKeyPem: string;
   jwtKeyId: string;
@@ -60,6 +72,13 @@ export function loadAuthEnv(raw: NodeJS.ProcessEnv = process.env): AuthEnv {
     logLevel: parsed.LOG_LEVEL,
     port: parsed.AUTH_PORT,
     databaseUrl: parsed.DATABASE_URL,
+    redisUrl: parsed.REDIS_URL,
+    dbPool: {
+      max: parsed.DB_POOL_MAX,
+      idleTimeoutMillis: parsed.DB_IDLE_TIMEOUT_MS,
+      connectionTimeoutMillis: parsed.DB_CONN_TIMEOUT_MS,
+    },
+    rateLimitAuthPerMin: parsed.RATE_LIMIT_AUTH_PER_MIN,
     jwtPrivateKeyPem: unescapePem(parsed.JWT_PRIVATE_KEY_PEM),
     jwtPublicKeyPem: unescapePem(parsed.JWT_PUBLIC_KEY_PEM),
     jwtKeyId: parsed.JWT_KEY_ID,

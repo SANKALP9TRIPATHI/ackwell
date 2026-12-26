@@ -3,6 +3,7 @@ import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import {
   createLogger,
+  InMemoryRateLimiter,
   uuidv7,
   type OAuthAccount,
   type RefreshToken,
@@ -137,6 +138,8 @@ describe('Auth Service HTTP Integration', () => {
       allowedOrigins: ['http://localhost:5173'],
       frontendBaseUrl: 'http://localhost:5173',
       refreshTokenTtlSeconds: 604_800,
+      rateLimiter: new InMemoryRateLimiter(),
+      rateLimitAuthPerMin: 20,
     });
 
     server = app.listen(0);
@@ -168,6 +171,18 @@ describe('Auth Service HTTP Integration', () => {
     const badBody = (await badReg.json()) as { error: { code: string; requestId: string } };
     expect(badBody.error.code).toBe('VALIDATION_ERROR');
     expect(badBody.error.requestId).toBeTruthy();
+
+    // Weak password rejected by stronger policy
+    const weakReg = await fetch(`${baseUrl}/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'weak@example.com',
+        password: 'password123',
+        displayName: 'Weak',
+      }),
+    });
+    expect(weakReg.status).toBe(400);
 
     // Register
     const regRes = await fetch(`${baseUrl}/auth/register`, {
@@ -223,5 +238,57 @@ describe('Auth Service HTTP Integration', () => {
       headers: { Cookie: cookie2 },
     });
     expect(outRes.status).toBe(204);
+    expect(outRes.headers.get('x-ratelimit-limit')).toBe('20');
+  });
+
+  it('rate-limits auth endpoints and returns 429 with Retry-After', async () => {
+    const { privateKey, publicKey } = generateKeyPairSync('ed25519', {
+      publicKeyEncoding: { type: 'spki', format: 'pem' },
+      privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+    });
+    const logger = createLogger('auth-rl-test');
+    logger.level = 'silent';
+
+    const app = createAuthApp({
+      repo: new TestAuthRepo(),
+      tokenService: new TokenService({
+        privateKeyPem: privateKey,
+        publicKeyPem: publicKey,
+        keyId: 'rl-test',
+        issuer: 'ackwell-auth',
+        audience: 'ackwell-api',
+        accessTokenTtlSeconds: 900,
+      }),
+      githubOAuth: null,
+      logger,
+      isProduction: false,
+      allowedOrigins: ['http://localhost:5173'],
+      frontendBaseUrl: 'http://localhost:5173',
+      refreshTokenTtlSeconds: 604_800,
+      rateLimiter: new InMemoryRateLimiter(),
+      rateLimitAuthPerMin: 2,
+    });
+
+    server = app.listen(0);
+    await new Promise<void>((resolve) => server!.once('listening', resolve));
+    const { port } = server.address() as AddressInfo;
+    const baseUrl = `http://127.0.0.1:${port}`;
+
+    for (let i = 0; i < 2; i += 1) {
+      const r = await fetch(`${baseUrl}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'a@b.com', password: 'wrong' }),
+      });
+      expect(r.status).toBe(401);
+    }
+
+    const blocked = await fetch(`${baseUrl}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'a@b.com', password: 'wrong' }),
+    });
+    expect(blocked.status).toBe(429);
+    expect(Number(blocked.headers.get('retry-after'))).toBeGreaterThanOrEqual(1);
   });
 });

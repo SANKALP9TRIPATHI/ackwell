@@ -21,7 +21,7 @@ export default function DeliveriesPage({ mode = 'all' }: { mode?: 'all' | 'dlq' 
   const [searchParams, setSearchParams] = useSearchParams();
 
   const initialFilter: FilterValue =
-    mode === 'dlq' ? 'dead' : ((searchParams.get('status') as FilterValue) || 'all');
+    mode === 'dlq' ? 'dead' : (searchParams.get('status') as FilterValue) || 'all';
 
   const [filter, setFilter] = useState<FilterValue>(initialFilter);
   const [items, setItems] = useState<DeliveryListItem[]>([]);
@@ -38,6 +38,7 @@ export default function DeliveriesPage({ mode = 'all' }: { mode?: 'all' | 'dlq' 
 
   const [replaying, setReplaying] = useState(false);
   const [replayNote, setReplayNote] = useState<{ deliveryId: string; status: string } | null>(null);
+  const [liveRefresh, setLiveRefresh] = useState(false);
 
   useEffect(() => {
     setFilter(mode === 'dlq' ? 'dead' : 'all');
@@ -82,6 +83,16 @@ export default function DeliveriesPage({ mode = 'all' }: { mode?: 'all' | 'dlq' 
   useEffect(() => {
     void loadList();
   }, [loadList]);
+
+  // Optional real-time polling toggle (off by default to protect free-tier DB/Redis quotas)
+  useEffect(() => {
+    if (!liveRefresh) return;
+    const id = window.setInterval(() => {
+      void loadList();
+      refreshMetrics();
+    }, 5000);
+    return () => window.clearInterval(id);
+  }, [liveRefresh, loadList, refreshMetrics]);
 
   useEffect(() => {
     if (!selectedId) {
@@ -140,7 +151,11 @@ export default function DeliveriesPage({ mode = 'all' }: { mode?: 'all' | 'dlq' 
   // Keyboard navigation (↑ / ↓ moves selected ledger row)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement
+      ) {
         return;
       }
       if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
@@ -154,11 +169,14 @@ export default function DeliveriesPage({ mode = 'all' }: { mode?: 'all' | 'dlq' 
       const nextItem = items[nextIdx];
       if (nextItem) {
         setSelectedId(nextItem.id);
-        setSearchParams((prev) => {
-          const copy = new URLSearchParams(prev);
-          copy.set('selected', nextItem.id);
-          return copy;
-        }, { replace: true });
+        setSearchParams(
+          (prev) => {
+            const copy = new URLSearchParams(prev);
+            copy.set('selected', nextItem.id);
+            return copy;
+          },
+          { replace: true },
+        );
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -194,7 +212,15 @@ export default function DeliveriesPage({ mode = 'all' }: { mode?: 'all' | 'dlq' 
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: '12px' }}>
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'flex-end',
+          justifyContent: 'space-between',
+          gap: '12px',
+        }}
+      >
         <div>
           <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 600, letterSpacing: '-0.01em' }}>
             {mode === 'dlq' ? 'Dead-Letter Queue' : 'Deliveries'}
@@ -206,25 +232,40 @@ export default function DeliveriesPage({ mode = 'all' }: { mode?: 'all' | 'dlq' 
           </p>
         </div>
 
-        {mode === 'all' && (
-          <div role="tablist" aria-label="Filter deliveries by status" style={{ display: 'flex', gap: '6px', overflowX: 'auto' }}>
-            {tabs.map((t) => {
-              const active = filter === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setFilter(t.id)}
-                  className={active ? 'btn btn-sm btn-primary' : 'btn btn-sm'}
-                >
-                  {t.label}
-                </button>
-              );
-            })}
-          </div>
-        )}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className={liveRefresh ? 'btn btn-sm btn-primary' : 'btn btn-sm'}
+            aria-pressed={liveRefresh}
+            onClick={() => setLiveRefresh((v) => !v)}
+          >
+            {liveRefresh ? 'Live (5s)' : 'Auto-refresh'}
+          </button>
+
+          {mode === 'all' && (
+            <div
+              role="tablist"
+              aria-label="Filter deliveries by status"
+              style={{ display: 'flex', gap: '6px', overflowX: 'auto' }}
+            >
+              {tabs.map((t) => {
+                const active = filter === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setFilter(t.id)}
+                    className={active ? 'btn btn-sm btn-primary' : 'btn btn-sm'}
+                  >
+                    {t.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
 
       {error !== null && <ErrorNotice error={error} onRetry={() => void loadList()} />}
@@ -241,17 +282,39 @@ export default function DeliveriesPage({ mode = 'all' }: { mode?: 'all' | 'dlq' 
           }
         />
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '16px', alignItems: 'start' }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+            gap: '16px',
+            alignItems: 'start',
+          }}
+        >
           {/* Master Table */}
           <div className="panel" style={{ overflow: 'hidden', minWidth: 0 }}>
             <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
+              <table
+                style={{
+                  width: '100%',
+                  borderCollapse: 'collapse',
+                  fontSize: '12px',
+                  textAlign: 'left',
+                }}
+              >
                 <thead>
-                  <tr style={{ background: 'var(--surface-subtle)', borderBottom: '1px solid var(--rule)', color: 'var(--muted)' }}>
+                  <tr
+                    style={{
+                      background: 'var(--surface-subtle)',
+                      borderBottom: '1px solid var(--rule)',
+                      color: 'var(--muted)',
+                    }}
+                  >
                     <th style={{ padding: '8px 10px', fontWeight: 500 }}>Status</th>
                     <th style={{ padding: '8px 8px', fontWeight: 500 }}>Event · Endpoint</th>
                     <th style={{ padding: '8px 8px', fontWeight: 500 }}>Knock Trail</th>
-                    <th style={{ padding: '8px 10px', fontWeight: 500, textAlign: 'right' }}>HTTP</th>
+                    <th style={{ padding: '8px 10px', fontWeight: 500, textAlign: 'right' }}>
+                      HTTP
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -267,8 +330,8 @@ export default function DeliveriesPage({ mode = 'all' }: { mode?: 'all' | 'dlq' 
                           background: isSelected
                             ? 'var(--surface-subtle)'
                             : isDead
-                            ? 'var(--failed-tint)'
-                            : 'transparent',
+                              ? 'var(--failed-tint)'
+                              : 'transparent',
                         }}
                       >
                         <td
@@ -277,15 +340,21 @@ export default function DeliveriesPage({ mode = 'all' }: { mode?: 'all' | 'dlq' 
                             borderLeft: isSelected
                               ? '3px solid var(--brand)'
                               : isDead
-                              ? '3px solid var(--failed)'
-                              : '3px solid transparent',
+                                ? '3px solid var(--failed)'
+                                : '3px solid transparent',
                             whiteSpace: 'nowrap',
                           }}
                         >
                           <button
                             type="button"
                             onClick={() => setSelectedId(item.id)}
-                            style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left' }}
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              padding: 0,
+                              cursor: 'pointer',
+                              textAlign: 'left',
+                            }}
                           >
                             <StatusBadge status={displayStatus} compact />
                           </button>
@@ -339,7 +408,16 @@ export default function DeliveriesPage({ mode = 'all' }: { mode?: 'all' | 'dlq' 
                 </tbody>
               </table>
             </div>
-            <div style={{ padding: '8px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', color: 'var(--muted)' }}>
+            <div
+              style={{
+                padding: '8px 12px',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                fontSize: '12px',
+                color: 'var(--muted)',
+              }}
+            >
               <span className="mono">↑ ↓ keys to move</span>
               {hasMore && nextCursor && (
                 <button
@@ -355,38 +433,75 @@ export default function DeliveriesPage({ mode = 'all' }: { mode?: 'all' | 'dlq' 
           </div>
 
           {/* Detail Inspector with Signature Expanded Knock Trail */}
-          <aside className="panel enter-subtle" aria-label="Delivery details" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '14px', minWidth: 0 }}>
+          <aside
+            className="panel enter-subtle"
+            aria-label="Delivery details"
+            style={{
+              padding: '16px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '14px',
+              minWidth: 0,
+            }}
+          >
             {detailLoading ? (
               <LoadingLine label="Loading attempt trail…" />
             ) : detailError !== null ? (
               <ErrorNotice error={detailError} />
             ) : !detail ? (
-              <div style={{ color: 'var(--muted)', fontSize: '13px' }}>Select a delivery row to inspect attempts and replay.</div>
+              <div style={{ color: 'var(--muted)', fontSize: '13px' }}>
+                Select a delivery row to inspect attempts and replay.
+              </div>
             ) : (
               <>
-                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px', paddingBottom: '12px', borderBottom: '1px solid var(--rule)' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                    paddingBottom: '12px',
+                    borderBottom: '1px solid var(--rule)',
+                  }}
+                >
                   <div style={{ minWidth: 0 }}>
                     <StatusBadge
-                      status={deriveDisplayStatus(detail.delivery.status, detail.delivery.attemptCount)}
+                      status={deriveDisplayStatus(
+                        detail.delivery.status,
+                        detail.delivery.attemptCount,
+                      )}
                     />
-                    <h2 className="mono" style={{ margin: '8px 0 2px 0', fontSize: '14px', fontWeight: 600, wordBreak: 'break-all' }}>
+                    <h2
+                      className="mono"
+                      style={{
+                        margin: '8px 0 2px 0',
+                        fontSize: '14px',
+                        fontWeight: 600,
+                        wordBreak: 'break-all',
+                      }}
+                    >
                       {detail.event.eventType}
                     </h2>
-                    <div className="mono" style={{ fontSize: '12px', color: 'var(--muted)', wordBreak: 'break-all' }}>
+                    <div
+                      className="mono"
+                      style={{ fontSize: '12px', color: 'var(--muted)', wordBreak: 'break-all' }}
+                    >
                       {detail.endpointUrl}
                     </div>
                   </div>
 
-                  {writeAllowed && (detail.delivery.status === 'dead' || detail.delivery.status === 'delivered') && (
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      disabled={replaying}
-                      onClick={() => void handleReplay()}
-                    >
-                      {replaying ? 'Queueing…' : 'Replay'}
-                    </button>
-                  )}
+                  {writeAllowed &&
+                    (detail.delivery.status === 'dead' ||
+                      detail.delivery.status === 'delivered') && (
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        disabled={replaying}
+                        onClick={() => void handleReplay()}
+                      >
+                        {replaying ? 'Queueing…' : 'Replay'}
+                      </button>
+                    )}
                 </div>
 
                 {replayNote && (
@@ -401,39 +516,71 @@ export default function DeliveriesPage({ mode = 'all' }: { mode?: 'all' | 'dlq' 
                         replayNote.status === 'delivered'
                           ? 'var(--delivered)'
                           : replayNote.status === 'dead'
-                          ? 'var(--failed)'
-                          : 'var(--brand)'
+                            ? 'var(--failed)'
+                            : 'var(--brand)'
                       }`,
                       color:
                         replayNote.status === 'delivered'
                           ? 'var(--delivered)'
                           : replayNote.status === 'dead'
-                          ? 'var(--failed)'
-                          : 'var(--text)',
+                            ? 'var(--failed)'
+                            : 'var(--text)',
                     }}
                   >
-                    Replay copy <span className="mono">{replayNote.deliveryId.slice(0, 13)}…</span> status:{' '}
-                    <strong className="mono">{replayNote.status}</strong>. Original delivery history stays immutable.
+                    Replay copy <span className="mono">{replayNote.deliveryId.slice(0, 13)}…</span>{' '}
+                    status: <strong className="mono">{replayNote.status}</strong>. Original delivery
+                    history stays immutable.
                   </div>
                 )}
 
                 <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '6px' }}>
-                    <span style={{ fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--muted)' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      fontSize: '12px',
+                      marginBottom: '6px',
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontWeight: 600,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.04em',
+                        color: 'var(--muted)',
+                      }}
+                    >
                       Knock Trail
                     </span>
                     <span className="mono" style={{ color: 'var(--muted)' }}>
-                      {detail.delivery.attemptCount}/{detail.delivery.maxAttempts} attempts · log scale
+                      {detail.delivery.attemptCount}/{detail.delivery.maxAttempts} attempts · log
+                      scale
                     </span>
                   </div>
-                  <div style={{ padding: '8px 10px', background: 'var(--bg)', border: '1px solid var(--rule)', borderRadius: 'var(--r-sm)' }}>
+                  <div
+                    style={{
+                      padding: '8px 10px',
+                      background: 'var(--bg)',
+                      border: '1px solid var(--rule)',
+                      borderRadius: 'var(--r-sm)',
+                    }}
+                  >
                     <KnockTrail attempts={detail.attempts} variant="expanded" />
                   </div>
                 </div>
 
                 {detail.attempts.length > 0 && (
                   <div>
-                    <div style={{ fontSize: '12px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--muted)', marginBottom: '6px' }}>
+                    <div
+                      style={{
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.04em',
+                        color: 'var(--muted)',
+                        marginBottom: '6px',
+                      }}
+                    >
                       Last response snippet (4 KB cap)
                     </div>
                     <pre className="code-block">
@@ -441,19 +588,40 @@ export default function DeliveriesPage({ mode = 'all' }: { mode?: 'all' | 'dlq' 
                       {detail.attempts[detail.attempts.length - 1]!.errorMessage
                         ? `${detail.attempts[detail.attempts.length - 1]!.errorMessage}\n`
                         : ''}
-                      {detail.attempts[detail.attempts.length - 1]!.responseBodySnippet || '(empty body)'}
+                      {detail.attempts[detail.attempts.length - 1]!.responseBodySnippet ||
+                        '(empty body)'}
                     </pre>
                   </div>
                 )}
 
                 <div>
-                  <div style={{ fontSize: '12px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--muted)', marginBottom: '6px' }}>
+                  <div
+                    style={{
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.04em',
+                      color: 'var(--muted)',
+                      marginBottom: '6px',
+                    }}
+                  >
                     Event payload
                   </div>
                   <pre className="code-block">{JSON.stringify(detail.event.payload, null, 2)}</pre>
                 </div>
 
-                <div className="mono" style={{ fontSize: '12px', color: 'var(--muted)', paddingTop: '8px', borderTop: '1px solid var(--rule)', display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
+                <div
+                  className="mono"
+                  style={{
+                    fontSize: '12px',
+                    color: 'var(--muted)',
+                    paddingTop: '8px',
+                    borderTop: '1px solid var(--rule)',
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '12px',
+                  }}
+                >
                   <span>delivery: {detail.delivery.id.slice(0, 13)}…</span>
                   {detail.delivery.replayedFromId && (
                     <span>replayed from: {detail.delivery.replayedFromId.slice(0, 13)}…</span>

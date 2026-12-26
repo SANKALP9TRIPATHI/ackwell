@@ -11,6 +11,9 @@ export { classifyHttpStatus, computeRetryDelayMs, parseRetrySchedule } from './b
 const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
   SIGNING_KEY_ENCRYPTION_SECRET: z.string().regex(/^[a-fA-F0-9]{64}$/),
+  DB_POOL_MAX: z.coerce.number().int().min(1).max(50).optional(),
+  DB_IDLE_TIMEOUT_MS: z.coerce.number().int().min(1000).max(300_000).default(30_000),
+  DB_CONN_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30_000).default(5_000),
   WORKER_ID: z.string().min(1).default('worker-1'),
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(50).default(5),
   WORKER_POLL_INTERVAL_MS: z.coerce.number().int().min(100).max(60_000).default(500),
@@ -22,7 +25,11 @@ const envSchema = z.object({
 function main(): void {
   const env = envSchema.parse(process.env);
   const logger = createLogger('worker');
-  const database = createDatabase(env.DATABASE_URL, env.WORKER_CONCURRENCY + 2);
+  const database = createDatabase(env.DATABASE_URL, {
+    max: env.DB_POOL_MAX ?? env.WORKER_CONCURRENCY + 2,
+    idleTimeoutMillis: env.DB_IDLE_TIMEOUT_MS,
+    connectionTimeoutMillis: env.DB_CONN_TIMEOUT_MS,
+  });
   const cipher = new SecretCipher(env.SIGNING_KEY_ENCRYPTION_SECRET);
   const allowPrivate = env.ALLOW_PRIVATE_WEBHOOK_TARGETS === 'true';
 

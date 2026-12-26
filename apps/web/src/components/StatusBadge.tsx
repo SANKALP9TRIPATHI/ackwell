@@ -36,12 +36,7 @@ function StatusIcon({ status }: { status: DisplayDeliveryStatus }) {
           strokeWidth="1.5"
           strokeLinecap="square"
         />
-        <path
-          d="M2 9.3V6.8H4.5"
-          stroke="currentColor"
-          strokeWidth="1.4"
-          strokeLinecap="square"
-        />
+        <path d="M2 9.3V6.8H4.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="square" />
       </svg>
     );
   }

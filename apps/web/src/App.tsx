@@ -7,6 +7,7 @@ import { ThemeProvider } from './context/ThemeContext';
 
 // Lazy-loaded route chunks keep initial JS bundle well under 150 KB gzipped
 const LoginPage = lazy(() => import('./pages/LoginPage'));
+const DemoPage = lazy(() => import('./pages/DemoPage'));
 const OAuthCallbackPage = lazy(() => import('./pages/OAuthCallbackPage'));
 const WorkspacesPage = lazy(() => import('./pages/WorkspacesPage'));
 const OverviewPage = lazy(() => import('./pages/OverviewPage'));
@@ -30,6 +31,7 @@ export function App() {
           <Suspense fallback={<LoadingLine />}>
             <Routes>
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/demo" element={<DemoPage />} />
               <Route path="/auth/callback" element={<OAuthCallbackPage />} />
 
               <Route

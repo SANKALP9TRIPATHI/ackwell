@@ -100,7 +100,11 @@ export interface CoreRepository {
   listMembers(workspaceId: string): Promise<MemberWithUser[]>;
   findUserIdByEmail(email: string): Promise<string | null>;
   addMember(workspaceId: string, userId: string, role: WorkspaceRole): Promise<WorkspaceMember>;
-  updateMemberRole(workspaceId: string, userId: string, role: WorkspaceRole): Promise<WorkspaceMember | null>;
+  updateMemberRole(
+    workspaceId: string,
+    userId: string,
+    role: WorkspaceRole,
+  ): Promise<WorkspaceMember | null>;
   removeMember(workspaceId: string, userId: string): Promise<boolean>;
   countOwners(workspaceId: string): Promise<number>;
 
@@ -122,13 +126,22 @@ export interface CoreRepository {
   listActiveEndpoints(workspaceId: string): Promise<Endpoint[]>;
   findEndpointById(workspaceId: string, endpointId: string): Promise<Endpoint | null>;
   createEndpoint(input: CreateEndpointData): Promise<Endpoint>;
-  updateEndpoint(workspaceId: string, endpointId: string, patch: UpdateEndpointData): Promise<Endpoint | null>;
+  updateEndpoint(
+    workspaceId: string,
+    endpointId: string,
+    patch: UpdateEndpointData,
+  ): Promise<Endpoint | null>;
   deleteEndpoint(workspaceId: string, endpointId: string): Promise<boolean>;
 
   // Events & Deliveries
   findEventByIdempotencyKey(workspaceId: string, key: string): Promise<EventRecord | null>;
   ingestEventAndDeliveries(input: IngestEventTxInput): Promise<IngestEventTxResult>;
-  listEvents(workspaceId: string, limit: number, cursor?: string, eventType?: string): Promise<EventRecord[]>;
+  listEvents(
+    workspaceId: string,
+    limit: number,
+    cursor?: string,
+    eventType?: string,
+  ): Promise<EventRecord[]>;
   listDeliveries(
     workspaceId: string,
     limit: number,
@@ -293,11 +306,7 @@ export class DrizzleCoreRepository implements CoreRepository {
       .update(apiKeys)
       .set({ revokedAt: new Date() })
       .where(
-        and(
-          eq(apiKeys.workspaceId, workspaceId),
-          eq(apiKeys.id, keyId),
-          isNull(apiKeys.revokedAt),
-        ),
+        and(eq(apiKeys.workspaceId, workspaceId), eq(apiKeys.id, keyId), isNull(apiKeys.revokedAt)),
       )
       .returning({ id: apiKeys.id });
     return Boolean(row);

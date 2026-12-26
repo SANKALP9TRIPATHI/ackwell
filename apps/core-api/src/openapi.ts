@@ -22,25 +22,55 @@ export const openApiSpec = {
       },
     },
     '/v1/workspaces': {
-      get: { summary: 'List workspaces', security: [{ bearerJwt: [] }], responses: { '200': { description: 'OK' } } },
-      post: { summary: 'Create workspace', security: [{ bearerJwt: [] }], responses: { '201': { description: 'Created' } } },
+      get: {
+        summary: 'List workspaces',
+        security: [{ bearerJwt: [] }],
+        responses: { '200': { description: 'OK' } },
+      },
+      post: {
+        summary: 'Create workspace',
+        security: [{ bearerJwt: [] }],
+        responses: { '201': { description: 'Created' } },
+      },
     },
     '/v1/workspaces/{wsId}/api-keys': {
-      get: { summary: 'List API keys (metadata only)', security: [{ bearerJwt: [] }], responses: { '200': { description: 'OK' } } },
-      post: { summary: 'Create API key (raw key shown once)', security: [{ bearerJwt: [] }], responses: { '201': { description: 'Created' } } },
+      get: {
+        summary: 'List API keys (metadata only)',
+        security: [{ bearerJwt: [] }],
+        responses: { '200': { description: 'OK' } },
+      },
+      post: {
+        summary: 'Create API key (raw key shown once)',
+        security: [{ bearerJwt: [] }],
+        responses: { '201': { description: 'Created' } },
+      },
     },
     '/v1/workspaces/{wsId}/endpoints': {
-      get: { summary: 'List endpoints (cursor paginated)', security: [{ bearerJwt: [] }], responses: { '200': { description: 'OK' } } },
-      post: { summary: 'Create webhook endpoint (SSRF checked)', security: [{ bearerJwt: [] }], responses: { '201': { description: 'Created' } } },
+      get: {
+        summary: 'List endpoints (cursor paginated)',
+        security: [{ bearerJwt: [] }],
+        responses: { '200': { description: 'OK' } },
+      },
+      post: {
+        summary: 'Create webhook endpoint (SSRF checked)',
+        security: [{ bearerJwt: [] }],
+        responses: { '201': { description: 'Created' } },
+      },
     },
     '/v1/workspaces/{wsId}/endpoints/{epId}/test': {
-      post: { summary: 'Enqueue synthetic test event', security: [{ bearerJwt: [] }], responses: { '202': { description: 'Queued' } } },
+      post: {
+        summary: 'Enqueue synthetic test event',
+        security: [{ bearerJwt: [] }],
+        responses: { '202': { description: 'Queued' } },
+      },
     },
     '/v1/events': {
       post: {
         summary: 'Ingest webhook event',
         security: [{ apiKey: [] }],
-        parameters: [{ name: 'Idempotency-Key', in: 'header', required: false, schema: { type: 'string' } }],
+        parameters: [
+          { name: 'Idempotency-Key', in: 'header', required: false, schema: { type: 'string' } },
+        ],
         responses: {
           '202': { description: 'Accepted & queued' },
           '200': { description: 'Deduplicated idempotent event' },
@@ -49,19 +79,39 @@ export const openApiSpec = {
       },
     },
     '/v1/workspaces/{wsId}/events': {
-      get: { summary: 'List events (cursor paginated)', security: [{ bearerJwt: [] }], responses: { '200': { description: 'OK' } } },
+      get: {
+        summary: 'List events (cursor paginated)',
+        security: [{ bearerJwt: [] }],
+        responses: { '200': { description: 'OK' } },
+      },
     },
     '/v1/workspaces/{wsId}/deliveries': {
-      get: { summary: 'List deliveries / DLQ (filterable)', security: [{ bearerJwt: [] }], responses: { '200': { description: 'OK' } } },
+      get: {
+        summary: 'List deliveries / DLQ (filterable)',
+        security: [{ bearerJwt: [] }],
+        responses: { '200': { description: 'OK' } },
+      },
     },
     '/v1/workspaces/{wsId}/deliveries/{delId}': {
-      get: { summary: 'Delivery detail + attempt history', security: [{ bearerJwt: [] }], responses: { '200': { description: 'OK' } } },
+      get: {
+        summary: 'Delivery detail + attempt history',
+        security: [{ bearerJwt: [] }],
+        responses: { '200': { description: 'OK' } },
+      },
     },
     '/v1/workspaces/{wsId}/deliveries/{delId}/replay': {
-      post: { summary: 'Immutable manual replay', security: [{ bearerJwt: [] }], responses: { '202': { description: 'Queued' } } },
+      post: {
+        summary: 'Immutable manual replay',
+        security: [{ bearerJwt: [] }],
+        responses: { '202': { description: 'Queued' } },
+      },
     },
     '/v1/workspaces/{wsId}/metrics': {
-      get: { summary: 'Workspace summary metrics', security: [{ bearerJwt: [] }], responses: { '200': { description: 'OK' } } },
+      get: {
+        summary: 'Workspace summary metrics',
+        security: [{ bearerJwt: [] }],
+        responses: { '200': { description: 'OK' } },
+      },
     },
   },
 } as const;

@@ -1,11 +1,13 @@
 # Ackwell — Project Progress
 
 ## Current Status
+
 - **Phase:** 10 — **ALL 10 PHASES COMPLETE!** (MVP built, tested, E2E-verified, load-tested, documented, deployment-ready)
 - **Last Updated:** 2026-12-25
 - **Next Step:** Optional — push to GitHub, deploy to Neon + Upstash + Render + Cloudflare Pages/Vercel, or tackle v2 roadmap items (bulk DLQ replay, dual-secret rotation grace windows, email/Slack alerts).
 
 ## Baseline Context (Provided by Owner)
+
 - **Project:** Ackwell — production-grade webhook delivery service (full-stack)
 - **Owner level:** Intermediate in JS, React, Node
 - **Goal:** Learn real system design & write organized, industry-grade production code
@@ -15,12 +17,14 @@
 - **Target architecture:** Modular monolith + separate auth service; layered `routes → controllers → services → repositories`.
 
 ## Approved Decisions (ADRs)
+
 - [ADR-0001: MVP Scope, Tenancy, and Delivery Semantics](adr/0001-mvp-scope-and-delivery-semantics.md) — Lightweight multi-tenant workspaces (`owner`/`admin`/`viewer`), industry-standard MVP, at-least-once delivery with `Idempotency-Key`, 5 jittered retries + DLQ, GitHub OAuth, SSRF protection.
 - [ADR-0002: Tech Stack and High-Level Architecture](adr/0002-tech-stack-and-architecture.md) — Express 5 + TS, React/Vite 8, Drizzle + `pg`, Postgres `SKIP LOCKED` queue, RS256/Ed25519 + JWKS, Neon + Upstash + Render + CF Pages/Vercel.
 - [ADR-0003: Low-Level Design Conventions](adr/0003-lld-conventions.md) — UUIDv7 primary keys, structured `{ error: { code, message, details?, requestId } }` envelope, `npm` workspaces.
 - [ADR-0004: Web Dashboard Architecture](adr/0004-web-dashboard-architecture.md) — "The Delivery Ledger", self-hosted IBM Plex Sans + Mono, CSS custom properties + modules, custom single-flight `apiClient`, `react-router` v7 lazy routes, enriched deliveries API.
 
 ## Finished Work
+
 - Initialized [PROGRESS.md](PROGRESS.md).
 - Completed Phase 1 (Requirements Gathering) and logged [ADR-0001](adr/0001-mvp-scope-and-delivery-semantics.md).
 - Completed and approved Phase 2 [PRD.md](PRD.md).
@@ -52,6 +56,7 @@
 - Phase 10 complete: wrote portfolio [README.md](../README.md).
 
 ## Phases
+
 1. [x] Requirements gathering (interview)
 2. [x] PRD
 3. [x] SRS with measurable NFRs

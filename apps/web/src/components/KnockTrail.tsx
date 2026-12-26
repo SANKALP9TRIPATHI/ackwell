@@ -39,11 +39,10 @@ export function KnockTrail({
 }) {
   if (attempts.length === 0) {
     return (
-      <span
-        className="mono"
-        style={{ fontSize: '12px', color: 'var(--muted)' }}
-      >
-        {variant === 'mini' ? 'queued' : 'Waiting for worker claim — no outbound HTTP attempt recorded yet.'}
+      <span className="mono" style={{ fontSize: '12px', color: 'var(--muted)' }}>
+        {variant === 'mini'
+          ? 'queued'
+          : 'Waiting for worker claim — no outbound HTTP attempt recorded yet.'}
       </span>
     );
   }
@@ -90,21 +89,21 @@ export function KnockTrail({
                         display: 'inline-block',
                       }
                     : a.outcome === 'permanent_failure'
-                    ? {
-                        width: '8px',
-                        height: '8px',
-                        background: color,
-                        transform: 'rotate(45deg)',
-                        display: 'inline-block',
-                      }
-                    : {
-                        width: '8px',
-                        height: '8px',
-                        borderRadius: '50%',
-                        border: `1.5px solid ${color}`,
-                        background: 'var(--surface)',
-                        display: 'inline-block',
-                      }
+                      ? {
+                          width: '8px',
+                          height: '8px',
+                          background: color,
+                          transform: 'rotate(45deg)',
+                          display: 'inline-block',
+                        }
+                      : {
+                          width: '8px',
+                          height: '8px',
+                          borderRadius: '50%',
+                          border: `1.5px solid ${color}`,
+                          background: 'var(--surface)',
+                          display: 'inline-block',
+                        }
                 }
               />
             </span>
@@ -152,7 +151,12 @@ export function KnockTrail({
                 >
                   <span
                     className="mono"
-                    style={{ fontSize: '12px', color: 'var(--muted)', marginBottom: '4px', lineHeight: 1 }}
+                    style={{
+                      fontSize: '12px',
+                      color: 'var(--muted)',
+                      marginBottom: '4px',
+                      lineHeight: 1,
+                    }}
                   >
                     {formatGap(gapSec)}
                   </span>
@@ -177,7 +181,10 @@ export function KnockTrail({
                   flexShrink: 0,
                 }}
               >
-                <span className="mono" style={{ fontSize: '12px', color: 'var(--muted)', marginBottom: '4px' }}>
+                <span
+                  className="mono"
+                  style={{ fontSize: '12px', color: 'var(--muted)', marginBottom: '4px' }}
+                >
                   #{a.attemptNumber}
                 </span>
                 <span
@@ -198,7 +205,10 @@ export function KnockTrail({
                 >
                   {symbol}
                 </span>
-                <span className="mono" style={{ fontSize: '12px', fontWeight: 600, color, marginTop: '6px' }}>
+                <span
+                  className="mono"
+                  style={{ fontSize: '12px', fontWeight: 600, color, marginTop: '6px' }}
+                >
                   {a.responseStatus ?? 'ERR'}
                 </span>
                 <span className="mono" style={{ fontSize: '12px', color: 'var(--muted)' }}>

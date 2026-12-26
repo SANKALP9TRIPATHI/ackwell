@@ -55,7 +55,15 @@ export default function EventsPage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: '12px' }}>
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'flex-end',
+          justifyContent: 'space-between',
+          gap: '12px',
+        }}
+      >
         <div>
           <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 600, letterSpacing: '-0.01em' }}>
             Events
@@ -111,13 +119,28 @@ export default function EventsPage() {
       ) : (
         <div className="panel" style={{ overflow: 'hidden' }}>
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
+            <table
+              style={{
+                width: '100%',
+                borderCollapse: 'collapse',
+                fontSize: '12px',
+                textAlign: 'left',
+              }}
+            >
               <thead>
-                <tr style={{ background: 'var(--surface-subtle)', borderBottom: '1px solid var(--rule)', color: 'var(--muted)' }}>
+                <tr
+                  style={{
+                    background: 'var(--surface-subtle)',
+                    borderBottom: '1px solid var(--rule)',
+                    color: 'var(--muted)',
+                  }}
+                >
                   <th style={{ padding: '8px 12px', fontWeight: 500 }}>Event type</th>
                   <th style={{ padding: '8px 8px', fontWeight: 500 }}>ID</th>
                   <th style={{ padding: '8px 8px', fontWeight: 500 }}>Idempotency key</th>
-                  <th style={{ padding: '8px 12px', fontWeight: 500, textAlign: 'right' }}>Recorded</th>
+                  <th style={{ padding: '8px 12px', fontWeight: 500, textAlign: 'right' }}>
+                    Recorded
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -147,7 +170,17 @@ export default function EventsPage() {
                           {ev.eventType}
                         </button>
                         {ev.isTest && (
-                          <span className="mono" style={{ marginLeft: '6px', fontSize: '12px', color: 'var(--muted)', border: '1px solid var(--rule)', padding: '0 4px', borderRadius: '2px' }}>
+                          <span
+                            className="mono"
+                            style={{
+                              marginLeft: '6px',
+                              fontSize: '12px',
+                              color: 'var(--muted)',
+                              border: '1px solid var(--rule)',
+                              padding: '0 4px',
+                              borderRadius: '2px',
+                            }}
+                          >
                             test
                           </span>
                         )}
@@ -157,13 +190,24 @@ export default function EventsPage() {
                           </div>
                         )}
                       </td>
-                      <td className="mono" style={{ padding: '10px 8px', color: 'var(--muted)', whiteSpace: 'nowrap' }}>
+                      <td
+                        className="mono"
+                        style={{ padding: '10px 8px', color: 'var(--muted)', whiteSpace: 'nowrap' }}
+                      >
                         {ev.id.slice(0, 13)}…
                       </td>
                       <td className="mono" style={{ padding: '10px 8px', color: 'var(--muted)' }}>
                         {ev.idempotencyKey ?? '—'}
                       </td>
-                      <td className="mono" style={{ padding: '10px 12px', textAlign: 'right', color: 'var(--muted)', whiteSpace: 'nowrap' }}>
+                      <td
+                        className="mono"
+                        style={{
+                          padding: '10px 12px',
+                          textAlign: 'right',
+                          color: 'var(--muted)',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
                         {new Date(ev.createdAt).toLocaleString()}
                       </td>
                     </tr>

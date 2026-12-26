@@ -10,7 +10,11 @@ import {
 } from '../src/delivery.worker.js';
 import { MAX_RESPONSE_BODY_BYTES, SafeOutboundHttpClient } from '../src/outbound-http.js';
 
-function makeJob(cipher: SecretCipher, secret: string, overrides?: Partial<ClaimedDeliveryJob>): ClaimedDeliveryJob {
+function makeJob(
+  cipher: SecretCipher,
+  secret: string,
+  overrides?: Partial<ClaimedDeliveryJob>,
+): ClaimedDeliveryJob {
   const enc = cipher.encrypt(secret);
   return {
     deliveryId: uuidv7(),
@@ -59,9 +63,9 @@ describe('backoff & status classification', () => {
 describe('SafeOutboundHttpClient', () => {
   it('caps response body reading at 4 KB and uses redirect: manual', async () => {
     const bigBody = 'A'.repeat(MAX_RESPONSE_BODY_BYTES * 3);
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(bigBody, { status: 200, headers: { 'x-test': 'ok' } }),
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response(bigBody, { status: 200, headers: { 'x-test': 'ok' } }));
     const client = new SafeOutboundHttpClient({}, async () => ['93.184.216.34'], fetchMock);
 
     const res = await client.post({

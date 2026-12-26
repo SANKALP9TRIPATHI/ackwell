@@ -147,7 +147,8 @@ export default function EndpointsPage() {
             color: 'var(--muted)',
           }}
         >
-          Read-only access (<span className="mono">{workspace.role}</span>). Only owners and admins can add, pause, delete, or test endpoints.
+          Read-only access (<span className="mono">{workspace.role}</span>). Only owners and admins
+          can add, pause, delete, or test endpoints.
         </div>
       )}
 
@@ -180,15 +181,29 @@ export default function EndpointsPage() {
           }}
         >
           <span>{testNotice}</span>
-          <Link to={`/w/${workspace.id}/deliveries`} className="btn btn-sm" style={{ textDecoration: 'none' }}>
+          <Link
+            to={`/w/${workspace.id}/deliveries`}
+            className="btn btn-sm"
+            style={{ textDecoration: 'none' }}
+          >
             Watch in Deliveries →
           </Link>
         </div>
       )}
 
       {writeAllowed && (
-        <form onSubmit={handleCreate} className="panel" style={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '10px' }}>
+        <form
+          onSubmit={handleCreate}
+          className="panel"
+          style={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: '10px' }}
+        >
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+              gap: '10px',
+            }}
+          >
             <label className="field">
               <span className="field-label">Destination URL (https:// required in prod)</span>
               <input
@@ -252,7 +267,9 @@ export default function EndpointsPage() {
               }}
             >
               <div style={{ minWidth: 0, flex: '1 1 260px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <div
+                  style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}
+                >
                   <span
                     className="mono"
                     style={{
@@ -263,7 +280,10 @@ export default function EndpointsPage() {
                   >
                     {ep.isActive ? '● Active' : '○ Paused'}
                   </span>
-                  <span className="mono" style={{ fontSize: '13px', fontWeight: 600, wordBreak: 'break-all' }}>
+                  <span
+                    className="mono"
+                    style={{ fontSize: '13px', fontWeight: 600, wordBreak: 'break-all' }}
+                  >
                     {ep.url}
                   </span>
                 </div>
@@ -275,13 +295,25 @@ export default function EndpointsPage() {
 
               {writeAllowed && (
                 <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                  <button type="button" className="btn btn-sm" onClick={() => void handleSendTest(ep)}>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => void handleSendTest(ep)}
+                  >
                     Send Test Event
                   </button>
-                  <button type="button" className="btn btn-sm" onClick={() => void handleToggleActive(ep)}>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => void handleToggleActive(ep)}
+                  >
                     {ep.isActive ? 'Pause' : 'Resume'}
                   </button>
-                  <button type="button" className="btn btn-sm btn-danger" onClick={() => setDeleteTarget(ep)}>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-danger"
+                    onClick={() => setDeleteTarget(ep)}
+                  >
                     Delete
                   </button>
                 </div>

@@ -12,8 +12,8 @@
     "apps/*"
   ],
   "scripts": {
-    "typecheck": "npm run typecheck --workspaces --if-present",
-    "build": "npm run build --workspace=@ackwell/shared && npm run build --workspaces --if-present",
+    "typecheck": "npm run build --workspace=@ackwell/shared && npm run build --workspace=@ackwell/worker && npm run typecheck --workspaces --if-present",
+    "build": "npm run build --workspace=@ackwell/shared && npm run build --workspace=@ackwell/worker && npm run build --workspaces --if-present",
     "test": "vitest run",
     "test:watch": "vitest",
     "format": "prettier --write \"**/*.{ts,tsx,js,json,md,yml,yaml}\"",

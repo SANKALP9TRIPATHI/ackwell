@@ -68,8 +68,21 @@ export default function WorkspacesPage() {
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600 }}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <rect x="1" y="1" width="14" height="14" rx="2" stroke="var(--brand)" strokeWidth="1.5" />
-            <path d="M4 8.5L6.8 11L12 5" stroke="var(--brand)" strokeWidth="1.7" strokeLinecap="square" />
+            <rect
+              x="1"
+              y="1"
+              width="14"
+              height="14"
+              rx="2"
+              stroke="var(--brand)"
+              strokeWidth="1.5"
+            />
+            <path
+              d="M4 8.5L6.8 11L12 5"
+              stroke="var(--brand)"
+              strokeWidth="1.7"
+              strokeLinecap="square"
+            />
           </svg>
           <span>Ackwell</span>
         </div>
@@ -84,13 +97,24 @@ export default function WorkspacesPage() {
         </div>
       </header>
 
-      <main style={{ maxWidth: '720px', width: '100%', margin: '0 auto', padding: '24px 16px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      <main
+        style={{
+          maxWidth: '720px',
+          width: '100%',
+          margin: '0 auto',
+          padding: '24px 16px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '20px',
+        }}
+      >
         <div>
           <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 600, letterSpacing: '-0.01em' }}>
             Workspaces
           </h1>
           <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: 'var(--muted)' }}>
-            Each workspace isolates its own webhook endpoints, API keys, events, and dead-letter queue.
+            Each workspace isolates its own webhook endpoints, API keys, events, and dead-letter
+            queue.
           </p>
         </div>
 
@@ -99,7 +123,13 @@ export default function WorkspacesPage() {
         <form
           onSubmit={handleCreate}
           className="panel"
-          style={{ padding: '14px', display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'flex-end' }}
+          style={{
+            padding: '14px',
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '8px',
+            alignItems: 'flex-end',
+          }}
         >
           <label className="field" style={{ flex: '1 1 220px' }}>
             <span className="field-label">New workspace name</span>
@@ -152,7 +182,16 @@ export default function WorkspacesPage() {
                       {ws.slug}
                     </div>
                   </div>
-                  <span className="mono" style={{ fontSize: '12px', color: 'var(--muted)', border: '1px solid var(--rule)', padding: '2px 6px', borderRadius: '2px' }}>
+                  <span
+                    className="mono"
+                    style={{
+                      fontSize: '12px',
+                      color: 'var(--muted)',
+                      border: '1px solid var(--rule)',
+                      padding: '2px 6px',
+                      borderRadius: '2px',
+                    }}
+                  >
                     {ws.role}
                   </span>
                 </Link>

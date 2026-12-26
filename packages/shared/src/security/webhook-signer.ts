@@ -44,7 +44,12 @@ export function verifyWebhookSignature(params: {
     if (key === 'v1') receivedHex = val;
   }
 
-  if (!timestampStr || !receivedHex || !/^\d+$/.test(timestampStr) || !/^[a-fA-F0-9]{64}$/.test(receivedHex)) {
+  if (
+    !timestampStr ||
+    !receivedHex ||
+    !/^\d+$/.test(timestampStr) ||
+    !/^[a-fA-F0-9]{64}$/.test(receivedHex)
+  ) {
     return false;
   }
 

@@ -40,15 +40,15 @@ flowchart LR
 
 ### Component Responsibilities
 
-| Component | Owns | Stateless? |
-| --- | --- | --- |
-| **Nginx** | Reverse proxy, TLS termination (in self-hosted/prod proxy), round-robin LB across Core API instances, upstream health checks, request-size caps, security headers. | Yes |
-| **Auth Service** | User registration/login (`argon2id`/`bcrypt`), GitHub OAuth callback, RS256/Ed25519 JWT access token signing (15m TTL), rotating refresh tokens (7d TTL, family reuse detection), logout, `/.well-known/jwks.json`, IP rate limiting. | Yes |
-| **Core API** | Workspaces, membership RBAC (`owner`/`admin`/`viewer`), hashed API keys, endpoint CRUD + SSRF validation, `POST /v1/events` ingestion + `Idempotency-Key`, Redis rate limiting (per IP & API key), delivery logs, single manual replay, test-event trigger, metrics, OpenAPI `/docs`. | Yes |
+| Component           | Owns                                                                                                                                                                                                                                                                                               | Stateless?                                       |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| **Nginx**           | Reverse proxy, TLS termination (in self-hosted/prod proxy), round-robin LB across Core API instances, upstream health checks, request-size caps, security headers.                                                                                                                                 | Yes                                              |
+| **Auth Service**    | User registration/login (`argon2id`/`bcrypt`), GitHub OAuth callback, RS256/Ed25519 JWT access token signing (15m TTL), rotating refresh tokens (7d TTL, family reuse detection), logout, `/.well-known/jwks.json`, IP rate limiting.                                                              | Yes                                              |
+| **Core API**        | Workspaces, membership RBAC (`owner`/`admin`/`viewer`), hashed API keys, endpoint CRUD + SSRF validation, `POST /v1/events` ingestion + `Idempotency-Key`, Redis rate limiting (per IP & API key), delivery logs, single manual replay, test-event trigger, metrics, OpenAPI `/docs`.              | Yes                                              |
 | **Delivery Worker** | Polls due rows from `deliveries` using `FOR UPDATE SKIP LOCKED`, claims lease, re-checks DNS (SSRF), decrypts endpoint signing secret, computes HMAC-SHA256 signature, executes outbound HTTP POST (5s timeout, no redirects), records attempt, schedules jittered retry or moves to `dead` (DLQ). | Yes (safe to run multiple workers concurrently!) |
-| **Web Dashboard** | Minimal, clean React SPA: login/OAuth, workspace switcher, API keys, endpoints + test event, metrics overview, paginated event/delivery inspector, DLQ replay. | Static SPA |
-| **PostgreSQL** | Single source of truth: users, OAuth links, refresh token families, workspaces, memberships, API keys (hashed), endpoints (encrypted secrets), events, deliveries (durable queue!), delivery attempts. | Stateful |
-| **Redis** | Sliding-window rate limits (per IP & per API key) + short-TTL read caches (API key lookup, active endpoints per workspace). Never holds irreplaceable event data. | Ephemeral / Cache |
+| **Web Dashboard**   | Minimal, clean React SPA: login/OAuth, workspace switcher, API keys, endpoints + test event, metrics overview, paginated event/delivery inspector, DLQ replay.                                                                                                                                     | Static SPA                                       |
+| **PostgreSQL**      | Single source of truth: users, OAuth links, refresh token families, workspaces, memberships, API keys (hashed), endpoints (encrypted secrets), events, deliveries (durable queue!), delivery attempts.                                                                                             | Stateful                                         |
+| **Redis**           | Sliding-window rate limits (per IP & per API key) + short-TTL read caches (API key lookup, active endpoints per workspace). Never holds irreplaceable event data.                                                                                                                                  | Ephemeral / Cache                                |
 
 ---
 
@@ -156,23 +156,23 @@ sequenceDiagram
 
 ## 4. Environments: Local Docker vs. Free-Tier Cloud
 
-| Aspect | Local Docker Compose (Dev, CI, Load Tests) | Free-Tier Cloud (Public Demo) |
-| --- | --- | --- |
-| **Ingress / LB** | Nginx routing `/auth/*` → Auth Service and round-robin `/v1/*` → **2× Core API** containers | Provider HTTPS proxy (Cloudflare Pages/Vercel → Render services) |
-| **Worker** | Dedicated `worker` container (`WORKER_CONCURRENCY=5`) | Standalone Render service OR embedded via `RUN_WORKER=true` flag inside Core API to fit free-tier limits |
-| **PostgreSQL** | `postgres:17-alpine` container | Neon Free Tier (1 GB, 100 CU-hrs/mo) |
-| **Redis** | `redis:7-alpine` container | Upstash Free Tier (250 MB, 500K cmds/mo) |
-| **Load Testing** | Run `k6` / `autocannon` **here** for honest, repeatable benchmarks | Never hammer free-tier cloud quotas with synthetic load |
+| Aspect           | Local Docker Compose (Dev, CI, Load Tests)                                                  | Free-Tier Cloud (Public Demo)                                                                            |
+| ---------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| **Ingress / LB** | Nginx routing `/auth/*` → Auth Service and round-robin `/v1/*` → **2× Core API** containers | Provider HTTPS proxy (Cloudflare Pages/Vercel → Render services)                                         |
+| **Worker**       | Dedicated `worker` container (`WORKER_CONCURRENCY=5`)                                       | Standalone Render service OR embedded via `RUN_WORKER=true` flag inside Core API to fit free-tier limits |
+| **PostgreSQL**   | `postgres:17-alpine` container                                                              | Neon Free Tier (1 GB, 100 CU-hrs/mo)                                                                     |
+| **Redis**        | `redis:7-alpine` container                                                                  | Upstash Free Tier (250 MB, 500K cmds/mo)                                                                 |
+| **Load Testing** | Run `k6` / `autocannon` **here** for honest, repeatable benchmarks                          | Never hammer free-tier cloud quotas with synthetic load                                                  |
 
 ---
 
 ## 5. Risk Register & Mitigations
 
-| Risk | Impact | Mitigation |
-| --- | --- | --- |
-| **Upstash 500K cmd/mo exhausted** | Rate limiter/cache stops working | Atomic Lua script (1 cmd/req), Postgres queue (0 idle Redis cmds), load tests run locally. |
-| **Neon 100 CU-hr/mo drained by worker polling** | DB suspends until next month | Adaptive/configurable worker poll interval (e.g., `500ms` local, `5s–15s` or wake-on-ingest in cloud free tier). Also note Render free spins down after 15m idle, which lets Neon sleep too! |
-| **SSRF / DNS rebinding attack** | Attacker probes internal network/metadata | Pre-save + pre-flight DNS IP validation, private/loopback/link-local blocklist, no redirect following. |
-| **Refresh token theft** | Account hijacking | `HttpOnly` + `Secure` + `SameSite=Lax` cookie, hashed storage, rotation on every use, full family revocation on reuse. |
-| **Slow/malicious receiver stalls worker** | Queue backlog, OOM on 512 MB RAM | 5s hard timeout, bounded concurrency, 4 KB response body truncation (stop reading stream early). |
-| **28-hour timeline overrun** | Unfinished project | Vertical slices built auth-first, minimal clean UI, core boilerplate generated by mentor while owner writes high-value domain logic. |
+| Risk                                            | Impact                                    | Mitigation                                                                                                                                                                                   |
+| ----------------------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Upstash 500K cmd/mo exhausted**               | Rate limiter/cache stops working          | Atomic Lua script (1 cmd/req), Postgres queue (0 idle Redis cmds), load tests run locally.                                                                                                   |
+| **Neon 100 CU-hr/mo drained by worker polling** | DB suspends until next month              | Adaptive/configurable worker poll interval (e.g., `500ms` local, `5s–15s` or wake-on-ingest in cloud free tier). Also note Render free spins down after 15m idle, which lets Neon sleep too! |
+| **SSRF / DNS rebinding attack**                 | Attacker probes internal network/metadata | Pre-save + pre-flight DNS IP validation, private/loopback/link-local blocklist, no redirect following.                                                                                       |
+| **Refresh token theft**                         | Account hijacking                         | `HttpOnly` + `Secure` + `SameSite=Lax` cookie, hashed storage, rotation on every use, full family revocation on reuse.                                                                       |
+| **Slow/malicious receiver stalls worker**       | Queue backlog, OOM on 512 MB RAM          | 5s hard timeout, bounded concurrency, 4 KB response body truncation (stop reading stream early).                                                                                             |
+| **28-hour timeline overrun**                    | Unfinished project                        | Vertical slices built auth-first, minimal clean UI, core boilerplate generated by mentor while owner writes high-value domain logic.                                                         |

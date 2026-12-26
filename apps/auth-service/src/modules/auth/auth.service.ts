@@ -115,7 +115,10 @@ export class AuthService {
     } catch (err) {
       // Handle concurrent duplicate registration race (Postgres unique violation 23505)
       if (isPgUniqueViolation(err)) {
-        throw new ConflictError('An account with this email already exists', 'EMAIL_ALREADY_EXISTS');
+        throw new ConflictError(
+          'An account with this email already exists',
+          'EMAIL_ALREADY_EXISTS',
+        );
       }
       throw err;
     }

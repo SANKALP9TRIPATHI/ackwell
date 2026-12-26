@@ -29,5 +29,6 @@
    - Production requires `https://`. An explicit dev/test-only environment flag allows targeting local test receivers during development.
 
 ## Consequences
+
 - **Positive:** Achievable in ~28 hours while covering the highest-signal webhook engineering concepts (multi-tenant isolation, RBAC, idempotency, HMAC signing, jittered retries, DLQ, SSRF defense).
 - **Negative / Trade-offs:** No strict ordering guarantees (out-of-order deliveries possible); single-secret rotation requires brief coordination on the receiver side until v2 adds dual-secret grace windows; no bulk replay in v1.

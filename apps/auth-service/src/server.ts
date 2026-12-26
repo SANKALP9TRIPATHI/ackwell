@@ -1,4 +1,5 @@
-import { createDatabase, createLogger } from '@ackwell/shared';
+import { createDatabase, createLogger, RedisRateLimiter } from '@ackwell/shared';
+import { Redis } from 'ioredis';
 import { createAuthApp } from './app.js';
 import { loadAuthEnv } from './config/env.js';
 import { DrizzleAuthRepository } from './modules/auth/auth.repository.js';
@@ -7,7 +8,10 @@ import { TokenService } from './modules/auth/token.service.js';
 
 const env = loadAuthEnv();
 const logger = createLogger('auth-service');
-const database = createDatabase(env.databaseUrl);
+const database = createDatabase(env.databaseUrl, env.dbPool);
+const redis = new Redis(env.redisUrl, { maxRetriesPerRequest: 2, lazyConnect: true });
+redis.on('error', (err) => logger.warn({ err }, 'redis_connection_error'));
+void redis.connect().catch(() => {});
 
 const tokenService = new TokenService({
   privateKeyPem: env.jwtPrivateKeyPem,
@@ -30,10 +34,20 @@ const app = createAuthApp({
   allowedOrigins: env.corsAllowedOrigins,
   frontendBaseUrl: env.frontendBaseUrl,
   refreshTokenTtlSeconds: env.refreshTokenTtlSeconds,
+  rateLimiter: new RedisRateLimiter(redis),
+  rateLimitAuthPerMin: env.rateLimitAuthPerMin,
 });
 
 const server = app.listen(env.port, () => {
-  logger.info({ port: env.port, githubOAuthEnabled: Boolean(githubOAuth) }, 'auth_service_started');
+  logger.info(
+    {
+      port: env.port,
+      githubOAuthEnabled: Boolean(githubOAuth),
+      rateLimitAuthPerMin: env.rateLimitAuthPerMin,
+      dbPoolMax: env.dbPool.max,
+    },
+    'auth_service_started',
+  );
 });
 
 function shutdown(signal: string): void {
@@ -46,7 +60,7 @@ function shutdown(signal: string): void {
 
   server.close(async () => {
     try {
-      await database.close();
+      await Promise.allSettled([database.close(), redis.quit()]);
       logger.info('auth_service_stopped_cleanly');
       process.exit(0);
     } catch (err) {

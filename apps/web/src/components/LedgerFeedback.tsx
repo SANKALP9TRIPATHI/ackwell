@@ -4,13 +4,7 @@ import { ApiError } from '../api/client';
 /**
  * Error banner explaining WHAT happened, WHY, and WHAT to do next.
  */
-export function ErrorNotice({
-  error,
-  onRetry,
-}: {
-  error: unknown;
-  onRetry?: () => void;
-}) {
+export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const apiErr = error instanceof ApiError ? error : null;
   const message =
     apiErr?.message ??
@@ -20,10 +14,10 @@ export function ErrorNotice({
     apiErr?.status === 403
       ? 'Your current workspace role does not have permission for this action. Ask a workspace owner or admin.'
       : apiErr?.status === 429
-      ? 'Rate limit hit — wait a few seconds and retry.'
-      : apiErr?.status && apiErr.status >= 500
-      ? 'Check that Core API, PostgreSQL, and Redis are healthy, then retry.'
-      : null;
+        ? 'Rate limit hit — wait a few seconds and retry.'
+        : apiErr?.status && apiErr.status >= 500
+          ? 'Check that Core API, PostgreSQL, and Redis are healthy, then retry.'
+          : null;
 
   return (
     <div
@@ -44,9 +38,13 @@ export function ErrorNotice({
     >
       <div>
         <div style={{ color: 'var(--failed)', fontWeight: 600 }}>{message}</div>
-        {hint && <div style={{ color: 'var(--text)', fontSize: '12px', marginTop: '2px' }}>{hint}</div>}
+        {hint && (
+          <div style={{ color: 'var(--text)', fontSize: '12px', marginTop: '2px' }}>{hint}</div>
+        )}
         {apiErr?.details && apiErr.details.length > 0 && (
-          <ul style={{ margin: '4px 0 0 16px', padding: 0, fontSize: '12px', color: 'var(--text)' }}>
+          <ul
+            style={{ margin: '4px 0 0 16px', padding: 0, fontSize: '12px', color: 'var(--text)' }}
+          >
             {apiErr.details.map((d, idx) => (
               <li key={idx}>
                 {d.field ? <span className="mono">{d.field}: </span> : null}
@@ -56,7 +54,10 @@ export function ErrorNotice({
           </ul>
         )}
         {apiErr?.requestId && (
-          <div className="mono" style={{ fontSize: '12px', color: 'var(--muted)', marginTop: '4px' }}>
+          <div
+            className="mono"
+            style={{ fontSize: '12px', color: 'var(--muted)', marginTop: '4px' }}
+          >
             req: {apiErr.requestId}
           </div>
         )}
@@ -92,7 +93,9 @@ export function EmptyState({
       }}
     >
       <div style={{ fontWeight: 600, fontSize: '14px' }}>{title}</div>
-      <div style={{ color: 'var(--muted)', fontSize: '13px', maxWidth: '420px' }}>{description}</div>
+      <div style={{ color: 'var(--muted)', fontSize: '13px', maxWidth: '420px' }}>
+        {description}
+      </div>
       {action && <div style={{ marginTop: '6px' }}>{action}</div>}
     </div>
   );
@@ -215,7 +218,14 @@ export function ConfirmDialog({
     >
       <div
         className="panel enter-subtle"
-        style={{ width: '100%', maxWidth: '400px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}
+        style={{
+          width: '100%',
+          maxWidth: '400px',
+          padding: '16px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '12px',
+        }}
       >
         <h2 id="confirm-title" style={{ margin: 0, fontSize: '15px', fontWeight: 600 }}>
           {title}

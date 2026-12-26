@@ -9,9 +9,29 @@ import type { TokenService } from './token.service.js';
 export const REFRESH_COOKIE_NAME = 'ackwell_refresh';
 export const OAUTH_STATE_COOKIE_NAME = 'ackwell_oauth_state';
 
+const PASSWORD_POLICY = {
+  minLength: 10,
+  maxLength: 128,
+} as const;
+
+export const strongPasswordSchema = z
+  .string()
+  .min(
+    PASSWORD_POLICY.minLength,
+    `Password must be at least ${PASSWORD_POLICY.minLength} characters`,
+  )
+  .max(
+    PASSWORD_POLICY.maxLength,
+    `Password must be at most ${PASSWORD_POLICY.maxLength} characters`,
+  )
+  .regex(/[A-Z]/, 'Password must include at least one uppercase letter')
+  .regex(/[a-z]/, 'Password must include at least one lowercase letter')
+  .regex(/[0-9]/, 'Password must include at least one number')
+  .regex(/[^A-Za-z0-9]/, 'Password must include at least one special character');
+
 const registerSchema = z.object({
   email: z.string().email().max(255),
-  password: z.string().min(8).max(128),
+  password: strongPasswordSchema,
   displayName: z.string().min(1).max(80),
 });
 

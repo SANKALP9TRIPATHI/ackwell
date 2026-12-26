@@ -138,18 +138,18 @@ erDiagram
 
 ### Critical Indexes & Constraints
 
-| Table | Index / Constraint | Purpose (Hot Query) |
-| --- | --- | --- |
-| `oauth_accounts` | `UNIQUE (provider, provider_user_id)` | Prevent duplicate GitHub account links; fast OAuth login lookup. |
-| `refresh_tokens` | `INDEX (family_id)` where `revoked_at IS NULL` | Instant family-wide revocation on token reuse detection. |
-| `api_keys` | `UNIQUE (key_hash)` | Fast `O(log n)` API key authentication (filtered by `revoked_at IS NULL`). |
-| `endpoints` | `INDEX (workspace_id, is_active)` | Fast active endpoint lookup during event fan-out. |
-| `events` | `UNIQUE (workspace_id, idempotency_key) WHERE idempotency_key IS NOT NULL` | Atomic idempotency enforcement on `POST /v1/events`. |
-| `events` | `INDEX (workspace_id, id DESC)` | Cursor-paginated event list (newest first with UUIDv7). |
-| `deliveries` | `INDEX (next_attempt_at) WHERE status = 'pending'` | Partial index keeping worker `SKIP LOCKED` polls fast & tiny even with millions of old `delivered` rows! |
-| `deliveries` | `INDEX (locked_until) WHERE status = 'processing'` | Partial index for reclaiming expired worker leases after crashes. |
-| `deliveries` | `INDEX (workspace_id, status, id DESC)` | Cursor-paginated dashboard filtering (e.g., DLQ tab: `status = 'dead'`). |
-| `delivery_attempts` | `INDEX (delivery_id, attempt_number)` | Ordered attempt history timeline on delivery detail page. |
+| Table               | Index / Constraint                                                         | Purpose (Hot Query)                                                                                      |
+| ------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `oauth_accounts`    | `UNIQUE (provider, provider_user_id)`                                      | Prevent duplicate GitHub account links; fast OAuth login lookup.                                         |
+| `refresh_tokens`    | `INDEX (family_id)` where `revoked_at IS NULL`                             | Instant family-wide revocation on token reuse detection.                                                 |
+| `api_keys`          | `UNIQUE (key_hash)`                                                        | Fast `O(log n)` API key authentication (filtered by `revoked_at IS NULL`).                               |
+| `endpoints`         | `INDEX (workspace_id, is_active)`                                          | Fast active endpoint lookup during event fan-out.                                                        |
+| `events`            | `UNIQUE (workspace_id, idempotency_key) WHERE idempotency_key IS NOT NULL` | Atomic idempotency enforcement on `POST /v1/events`.                                                     |
+| `events`            | `INDEX (workspace_id, id DESC)`                                            | Cursor-paginated event list (newest first with UUIDv7).                                                  |
+| `deliveries`        | `INDEX (next_attempt_at) WHERE status = 'pending'`                         | Partial index keeping worker `SKIP LOCKED` polls fast & tiny even with millions of old `delivered` rows! |
+| `deliveries`        | `INDEX (locked_until) WHERE status = 'processing'`                         | Partial index for reclaiming expired worker leases after crashes.                                        |
+| `deliveries`        | `INDEX (workspace_id, status, id DESC)`                                    | Cursor-paginated dashboard filtering (e.g., DLQ tab: `status = 'dead'`).                                 |
+| `delivery_attempts` | `INDEX (delivery_id, attempt_number)`                                      | Ordered attempt history timeline on delivery detail page.                                                |
 
 ---
 
@@ -170,6 +170,7 @@ stateDiagram-v2
 > **Design note on Replay:** Clicking **Replay** on a `dead` delivery does **not** overwrite its history. It inserts a **new** `deliveries` row in `pending` with `replayed_from_id` pointing to the original row. That preserves an immutable audit trail!
 
 ### Worker Claim Query (Reference SQL)
+
 ```sql
 WITH due AS (
   SELECT id
@@ -193,6 +194,7 @@ RETURNING d.*;
 ```
 
 ### Backoff + Full Jitter Formula
+
 - Base retry schedule (configurable via env): `[10s, 30s, 120s, 600s, 1800s]`
 - With bounded jitter (e.g., ±20% or random in `[0.8 × delay, 1.2 × delay]`), spreading retries so an endpoint recovering from an outage is not hammered by a **thundering herd** at the exact same second.
 
@@ -249,13 +251,14 @@ classDiagram
     DeliveryWorker --> WebhookSigner
 ```
 
-*Each dependency is injected through constructors in a single composition root (`container.ts`), making unit tests trivial with lightweight fakes/mocks (zero fragile module-mocking hacks).*
+_Each dependency is injected through constructors in a single composition root (`container.ts`), making unit tests trivial with lightweight fakes/mocks (zero fragile module-mocking hacks)._
 
 ---
 
 ## 4. Webhook Signing Contract
 
 Every outbound HTTP `POST` sent by Ackwell includes:
+
 - `Content-Type: application/json`
 - `User-Agent: Ackwell-Webhooks/1.0`
 - `X-Ackwell-Event-Id: <event.id>`
@@ -265,9 +268,11 @@ Every outbound HTTP `POST` sent by Ackwell includes:
 - `X-Ackwell-Signature: t=<unix_seconds>,v1=<hmac_sha256_hex>`
 
 Canonical signed string:
+
 ```text
 <unix_seconds>.<exact_raw_json_body>
 ```
+
 Signature verification compares HMAC digests using `crypto.timingSafeEqual` (constant-time comparison to prevent timing attacks) and rejects timestamps older than **5 minutes**.
 
 ---
@@ -276,51 +281,52 @@ Signature verification compares HMAC digests using `crypto.timingSafeEqual` (con
 
 ### 5.1 Auth Service (`/auth/*` + `/.well-known/jwks.json`)
 
-| Method | Path | Auth | Rate Limit | Summary | Key Status Codes |
-| --- | --- | --- | --- | --- | --- |
-| `GET` | `/.well-known/jwks.json` | Public | 120/min/IP | Public JWK set for Core API JWT verification | `200` |
-| `POST` | `/auth/register` | Public | 10/min/IP | Create user account (hashes password w/ `argon2id`/`bcrypt`), issues access JWT + `HttpOnly` refresh cookie | `201`, `400`, `409`, `429` |
-| `POST` | `/auth/login` | Public | 10/min/IP | Email + password login; creates refresh token family | `200`, `401`, `429` |
-| `GET` | `/auth/oauth/github` | Public | 10/min/IP | Redirects to GitHub OAuth with signed/stored CSRF `state` | `302` |
-| `GET` | `/auth/oauth/github/callback` | Public | 10/min/IP | Exchanges code, links/creates user, sets refresh cookie, redirects to dashboard | `302`, `400`, `401` |
-| `POST` | `/auth/refresh` | Refresh Cookie + CSRF | 30/min/IP | Rotates refresh token; **reuse revokes entire family** | `200`, `401`, `403` |
-| `POST` | `/auth/logout` | Refresh Cookie + CSRF | 30/min/IP | Revokes refresh token family & clears cookie | `204` |
-| `GET` | `/auth/me` | Bearer JWT | 60/min/IP | Returns current user profile | `200`, `401` |
-| `GET` | `/auth/health` | Public | — | Liveness check | `200` |
+| Method | Path                          | Auth                  | Rate Limit | Summary                                                                                                     | Key Status Codes           |
+| ------ | ----------------------------- | --------------------- | ---------- | ----------------------------------------------------------------------------------------------------------- | -------------------------- |
+| `GET`  | `/.well-known/jwks.json`      | Public                | 120/min/IP | Public JWK set for Core API JWT verification                                                                | `200`                      |
+| `POST` | `/auth/register`              | Public                | 10/min/IP  | Create user account (hashes password w/ `argon2id`/`bcrypt`), issues access JWT + `HttpOnly` refresh cookie | `201`, `400`, `409`, `429` |
+| `POST` | `/auth/login`                 | Public                | 10/min/IP  | Email + password login; creates refresh token family                                                        | `200`, `401`, `429`        |
+| `GET`  | `/auth/oauth/github`          | Public                | 10/min/IP  | Redirects to GitHub OAuth with signed/stored CSRF `state`                                                   | `302`                      |
+| `GET`  | `/auth/oauth/github/callback` | Public                | 10/min/IP  | Exchanges code, links/creates user, sets refresh cookie, redirects to dashboard                             | `302`, `400`, `401`        |
+| `POST` | `/auth/refresh`               | Refresh Cookie + CSRF | 30/min/IP  | Rotates refresh token; **reuse revokes entire family**                                                      | `200`, `401`, `403`        |
+| `POST` | `/auth/logout`                | Refresh Cookie + CSRF | 30/min/IP  | Revokes refresh token family & clears cookie                                                                | `204`                      |
+| `GET`  | `/auth/me`                    | Bearer JWT            | 60/min/IP  | Returns current user profile                                                                                | `200`, `401`               |
+| `GET`  | `/auth/health`                | Public                | —          | Liveness check                                                                                              | `200`                      |
 
 ### 5.2 Core API (`/v1/*`)
 
-| Method | Path | Auth / RBAC | Rate Limit | Summary | Key Status Codes |
-| --- | --- | --- | --- | --- | --- |
-| `GET` | `/health` | Public | — | Liveness probe (process up) | `200` |
-| `GET` | `/ready` | Public | — | Readiness probe (`DB SELECT 1` + `Redis PING`) | `200`, `503` |
-| `GET` | `/metrics` | Internal / Key | — | Prometheus-format metrics | `200`, `401` |
-| `GET` | `/docs` | Public | — | Swagger UI (OpenAPI 3.x) | `200` |
-| `GET` | `/v1/workspaces` | JWT | 120/min/IP | List workspaces user belongs to | `200` |
-| `POST` | `/v1/workspaces` | JWT | 20/min/IP | Create workspace (creator becomes `owner`) | `201`, `400`, `409` |
-| `GET` | `/v1/workspaces/:wsId/members` | JWT (`viewer+`) | 120/min/IP | List workspace members | `200`, `403` |
-| `POST` | `/v1/workspaces/:wsId/members` | JWT (`owner`) | 20/min/IP | Add existing user by email with role | `201`, `404`, `409` |
-| `PATCH` | `/v1/workspaces/:wsId/members/:userId` | JWT (`owner`) | 20/min/IP | Update member role (blocks demoting last owner) | `200`, `400`, `403` |
-| `DELETE` | `/v1/workspaces/:wsId/members/:userId` | JWT (`owner`) | 20/min/IP | Remove member (blocks removing last owner) | `204`, `400`, `403` |
-| `GET` | `/v1/workspaces/:wsId/api-keys` | JWT (`viewer+`) | 120/min/IP | List API key metadata (prefix, last used; never hash/raw) | `200` |
-| `POST` | `/v1/workspaces/:wsId/api-keys` | JWT (`admin+`) | 20/min/IP | Create API key (**raw key returned once**) | `201` |
-| `DELETE` | `/v1/workspaces/:wsId/api-keys/:keyId` | JWT (`admin+`) | 20/min/IP | Revoke API key | `204`, `404` |
-| `GET` | `/v1/workspaces/:wsId/endpoints` | JWT (`viewer+`) | 120/min/IP | Cursor-paginated endpoint list | `200` |
-| `POST` | `/v1/workspaces/:wsId/endpoints` | JWT (`admin+`) | 30/min/IP | Create endpoint (validates URL + SSRF, returns signing secret **once**) | `201`, `400`, `422` |
-| `GET` | `/v1/workspaces/:wsId/endpoints/:epId` | JWT (`viewer+`) | 120/min/IP | Get endpoint details (no plaintext secret) | `200`, `404` |
-| `PATCH` | `/v1/workspaces/:wsId/endpoints/:epId` | JWT (`admin+`) | 30/min/IP | Update URL/events/description/`isActive` | `200`, `400`, `404`, `422` |
-| `DELETE` | `/v1/workspaces/:wsId/endpoints/:epId` | JWT (`admin+`) | 30/min/IP | Delete endpoint | `204`, `404` |
-| `POST` | `/v1/workspaces/:wsId/endpoints/:epId/test` | JWT (`admin+`) | 10/min/IP | Enqueue synthetic test event to this endpoint | `202`, `404` |
-| `POST` | `/v1/events` | **API Key** (`X-API-Key`) | **60/min/key** | Ingest event (optional `Idempotency-Key`, max 64 KB) | `202`, `200` (dedup), `400`, `401`, `413`, `429` |
-| `GET` | `/v1/workspaces/:wsId/events` | JWT (`viewer+`) | 120/min/IP | Cursor-paginated events (`?cursor&limit&eventType`) | `200` |
-| `GET` | `/v1/workspaces/:wsId/deliveries` | JWT (`viewer+`) | 120/min/IP | Cursor-paginated deliveries (`?status&endpointId&cursor&limit`) | `200` |
-| `GET` | `/v1/workspaces/:wsId/deliveries/:delId` | JWT (`viewer+`) | 120/min/IP | Delivery detail + event payload + ordered `attempts[]` | `200`, `404` |
-| `POST` | `/v1/workspaces/:wsId/deliveries/:delId/replay` | JWT (`admin+`) | 20/min/IP | Create new `pending` delivery linked via `replayed_from_id` | `202`, `400`, `404` |
-| `GET` | `/v1/workspaces/:wsId/metrics` | JWT (`viewer+`) | 60/min/IP | Workspace dashboard summary counts + success rate | `200` |
+| Method   | Path                                            | Auth / RBAC               | Rate Limit     | Summary                                                                 | Key Status Codes                                 |
+| -------- | ----------------------------------------------- | ------------------------- | -------------- | ----------------------------------------------------------------------- | ------------------------------------------------ |
+| `GET`    | `/health`                                       | Public                    | —              | Liveness probe (process up)                                             | `200`                                            |
+| `GET`    | `/ready`                                        | Public                    | —              | Readiness probe (`DB SELECT 1` + `Redis PING`)                          | `200`, `503`                                     |
+| `GET`    | `/metrics`                                      | Internal / Key            | —              | Prometheus-format metrics                                               | `200`, `401`                                     |
+| `GET`    | `/docs`                                         | Public                    | —              | Swagger UI (OpenAPI 3.x)                                                | `200`                                            |
+| `GET`    | `/v1/workspaces`                                | JWT                       | 120/min/IP     | List workspaces user belongs to                                         | `200`                                            |
+| `POST`   | `/v1/workspaces`                                | JWT                       | 20/min/IP      | Create workspace (creator becomes `owner`)                              | `201`, `400`, `409`                              |
+| `GET`    | `/v1/workspaces/:wsId/members`                  | JWT (`viewer+`)           | 120/min/IP     | List workspace members                                                  | `200`, `403`                                     |
+| `POST`   | `/v1/workspaces/:wsId/members`                  | JWT (`owner`)             | 20/min/IP      | Add existing user by email with role                                    | `201`, `404`, `409`                              |
+| `PATCH`  | `/v1/workspaces/:wsId/members/:userId`          | JWT (`owner`)             | 20/min/IP      | Update member role (blocks demoting last owner)                         | `200`, `400`, `403`                              |
+| `DELETE` | `/v1/workspaces/:wsId/members/:userId`          | JWT (`owner`)             | 20/min/IP      | Remove member (blocks removing last owner)                              | `204`, `400`, `403`                              |
+| `GET`    | `/v1/workspaces/:wsId/api-keys`                 | JWT (`viewer+`)           | 120/min/IP     | List API key metadata (prefix, last used; never hash/raw)               | `200`                                            |
+| `POST`   | `/v1/workspaces/:wsId/api-keys`                 | JWT (`admin+`)            | 20/min/IP      | Create API key (**raw key returned once**)                              | `201`                                            |
+| `DELETE` | `/v1/workspaces/:wsId/api-keys/:keyId`          | JWT (`admin+`)            | 20/min/IP      | Revoke API key                                                          | `204`, `404`                                     |
+| `GET`    | `/v1/workspaces/:wsId/endpoints`                | JWT (`viewer+`)           | 120/min/IP     | Cursor-paginated endpoint list                                          | `200`                                            |
+| `POST`   | `/v1/workspaces/:wsId/endpoints`                | JWT (`admin+`)            | 30/min/IP      | Create endpoint (validates URL + SSRF, returns signing secret **once**) | `201`, `400`, `422`                              |
+| `GET`    | `/v1/workspaces/:wsId/endpoints/:epId`          | JWT (`viewer+`)           | 120/min/IP     | Get endpoint details (no plaintext secret)                              | `200`, `404`                                     |
+| `PATCH`  | `/v1/workspaces/:wsId/endpoints/:epId`          | JWT (`admin+`)            | 30/min/IP      | Update URL/events/description/`isActive`                                | `200`, `400`, `404`, `422`                       |
+| `DELETE` | `/v1/workspaces/:wsId/endpoints/:epId`          | JWT (`admin+`)            | 30/min/IP      | Delete endpoint                                                         | `204`, `404`                                     |
+| `POST`   | `/v1/workspaces/:wsId/endpoints/:epId/test`     | JWT (`admin+`)            | 10/min/IP      | Enqueue synthetic test event to this endpoint                           | `202`, `404`                                     |
+| `POST`   | `/v1/events`                                    | **API Key** (`X-API-Key`) | **60/min/key** | Ingest event (optional `Idempotency-Key`, max 64 KB)                    | `202`, `200` (dedup), `400`, `401`, `413`, `429` |
+| `GET`    | `/v1/workspaces/:wsId/events`                   | JWT (`viewer+`)           | 120/min/IP     | Cursor-paginated events (`?cursor&limit&eventType`)                     | `200`                                            |
+| `GET`    | `/v1/workspaces/:wsId/deliveries`               | JWT (`viewer+`)           | 120/min/IP     | Cursor-paginated deliveries (`?status&endpointId&cursor&limit`)         | `200`                                            |
+| `GET`    | `/v1/workspaces/:wsId/deliveries/:delId`        | JWT (`viewer+`)           | 120/min/IP     | Delivery detail + event payload + ordered `attempts[]`                  | `200`, `404`                                     |
+| `POST`   | `/v1/workspaces/:wsId/deliveries/:delId/replay` | JWT (`admin+`)            | 20/min/IP      | Create new `pending` delivery linked via `replayed_from_id`             | `202`, `400`, `404`                              |
+| `GET`    | `/v1/workspaces/:wsId/metrics`                  | JWT (`viewer+`)           | 60/min/IP      | Workspace dashboard summary counts + success rate                       | `200`                                            |
 
 ### Sample Payloads
 
 `POST /v1/events` request:
+
 ```json
 {
   "type": "order.created",
@@ -329,6 +335,7 @@ Signature verification compares HMAC digests using `crypto.timingSafeEqual` (con
 ```
 
 `202 Accepted` response:
+
 ```json
 {
   "eventId": "01941234-5678-7abc-def0-1234567890ab",
@@ -339,6 +346,7 @@ Signature verification compares HMAC digests using `crypto.timingSafeEqual` (con
 ```
 
 Standard list pagination envelope:
+
 ```json
 {
   "items": [ ... ],
@@ -427,4 +435,4 @@ ackwell/
 └── tsconfig.base.json
 ```
 
-*(Files marked `★` indicate the crucial core modules you'll write yourself with guided specs and code review!)*
+_(Files marked `★` indicate the crucial core modules you'll write yourself with guided specs and code review!)_

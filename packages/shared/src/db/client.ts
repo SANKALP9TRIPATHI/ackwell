@@ -6,6 +6,12 @@ const { Pool } = pg;
 
 export type AppDatabase = NodePgDatabase<typeof schema>;
 
+export interface DatabasePoolOptions {
+  max?: number;
+  idleTimeoutMillis?: number;
+  connectionTimeoutMillis?: number;
+}
+
 export interface DatabaseConnection {
   pool: pg.Pool;
   db: AppDatabase;
@@ -14,14 +20,20 @@ export interface DatabaseConnection {
 
 /**
  * Creates a pooled PostgreSQL + Drizzle connection.
- * Reuse one instance per process so we stay well within Postgres/Neon connection limits.
+ * Tunable via options / env vars so free-tier Postgres (e.g. Neon) never hits max_connections.
  */
-export function createDatabase(connectionString: string, maxConnections = 10): DatabaseConnection {
+export function createDatabase(
+  connectionString: string,
+  options: number | DatabasePoolOptions = {},
+): DatabaseConnection {
+  const resolved: DatabasePoolOptions = typeof options === 'number' ? { max: options } : options;
+
   const pool = new Pool({
     connectionString,
-    max: maxConnections,
-    idleTimeoutMillis: 30_000,
-    connectionTimeoutMillis: 5_000,
+    max: resolved.max ?? 10,
+    idleTimeoutMillis: resolved.idleTimeoutMillis ?? 30_000,
+    connectionTimeoutMillis: resolved.connectionTimeoutMillis ?? 5_000,
+    allowExitOnIdle: false,
   });
 
   const db = drizzle(pool, { schema });

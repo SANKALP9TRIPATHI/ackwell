@@ -20,6 +20,14 @@ services:
         value: info
       - key: AUTH_PORT
         value: '4001'
+      - key: DB_POOL_MAX
+        value: '5'
+      - key: DB_IDLE_TIMEOUT_MS
+        value: '30000'
+      - key: DB_CONN_TIMEOUT_MS
+        value: '5000'
+      - key: RATE_LIMIT_AUTH_PER_MIN
+        value: '10'
       - key: DATABASE_URL
         sync: false
       - key: REDIS_URL
@@ -64,6 +72,12 @@ services:
         value: '4000'
       - key: INSTANCE_ID
         value: render-core-1
+      - key: DB_POOL_MAX
+        value: '6'
+      - key: DB_IDLE_TIMEOUT_MS
+        value: '30000'
+      - key: DB_CONN_TIMEOUT_MS
+        value: '5000'
       - key: DATABASE_URL
         sync: false
       - key: REDIS_URL
@@ -83,7 +97,15 @@ services:
       - key: METRICS_TOKEN
         sync: false
       - key: RUN_WORKER
-        value: 'false'
+        value: 'true'
+      - key: WORKER_ID
+        value: render-embedded-worker-1
+      - key: WORKER_CONCURRENCY
+        value: '3'
+      - key: WORKER_POLL_INTERVAL_MS
+        value: '10000'
+      - key: WEBHOOK_TIMEOUT_MS
+        value: '5000'
       - key: RATE_LIMIT_API_PER_MIN
         value: '120'
       - key: RATE_LIMIT_INGEST_PER_MIN

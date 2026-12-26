@@ -102,7 +102,15 @@ export function WorkspaceShell() {
         <div className={styles.headerLeft}>
           <NavLink to={`/w/${currentWorkspace.id}`} className={styles.brand}>
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <rect x="1" y="1" width="14" height="14" rx="2" stroke="var(--brand)" strokeWidth="1.5" />
+              <rect
+                x="1"
+                y="1"
+                width="14"
+                height="14"
+                rx="2"
+                stroke="var(--brand)"
+                strokeWidth="1.5"
+              />
               <path
                 d="M4 8.5L6.8 11L12 5"
                 stroke="var(--brand)"

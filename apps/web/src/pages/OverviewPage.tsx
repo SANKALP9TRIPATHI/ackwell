@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router';
 import { apiRequest } from '../api/client';
-import { canWrite, deriveDisplayStatus, type DeliveryListItem, type Paginated, type WorkspaceMetrics } from '../api/types';
+import {
+  canWrite,
+  deriveDisplayStatus,
+  type DeliveryListItem,
+  type Paginated,
+  type WorkspaceMetrics,
+} from '../api/types';
 import { KnockTrail } from '../components/KnockTrail';
 import { EmptyState, ErrorNotice, LoadingLine } from '../components/LedgerFeedback';
 import { StatusBadge } from '../components/StatusBadge';
@@ -80,7 +86,11 @@ export default function OverviewPage() {
               </span>
             )}
           </span>
-          <Link to={`/w/${workspace.id}/dlq`} className="btn btn-sm btn-danger" style={{ textDecoration: 'none' }}>
+          <Link
+            to={`/w/${workspace.id}/dlq`}
+            className="btn btn-sm btn-danger"
+            style={{ textDecoration: 'none' }}
+          >
             Inspect Dead-Letter ({dead})
           </Link>
         </section>
@@ -96,7 +106,8 @@ export default function OverviewPage() {
             background: 'var(--surface)',
           }}
         >
-          <span style={{ color: 'var(--delivered)', fontWeight: 600 }}>All quiet</span> — zero dead-letter deliveries in {workspace.name}.
+          <span style={{ color: 'var(--delivered)', fontWeight: 600 }}>All quiet</span> — zero
+          dead-letter deliveries in {workspace.name}.
         </section>
       )}
 
@@ -140,7 +151,10 @@ export default function OverviewPage() {
             </div>
             <div>
               <dt style={{ fontSize: '12px', color: 'var(--muted)' }}>Delivered</dt>
-              <dd className="mono" style={{ margin: 0, fontWeight: 500, fontSize: '16px', color: 'var(--muted)' }}>
+              <dd
+                className="mono"
+                style={{ margin: 0, fontWeight: 500, fontSize: '16px', color: 'var(--muted)' }}
+              >
                 {delivered}
               </dd>
             </div>
@@ -195,7 +209,11 @@ export default function OverviewPage() {
           }
           action={
             canWrite(workspace.role) ? (
-              <Link to={`/w/${workspace.id}/endpoints`} className="btn btn-primary" style={{ textDecoration: 'none' }}>
+              <Link
+                to={`/w/${workspace.id}/endpoints`}
+                className="btn btn-primary"
+                style={{ textDecoration: 'none' }}
+              >
                 Create first endpoint
               </Link>
             ) : undefined
@@ -204,31 +222,66 @@ export default function OverviewPage() {
       ) : deadItems.length > 0 ? (
         <section style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h2 style={{ margin: 0, fontSize: '13px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--muted)' }}>
+            <h2
+              style={{
+                margin: 0,
+                fontSize: '13px',
+                fontWeight: 600,
+                textTransform: 'uppercase',
+                letterSpacing: '0.04em',
+                color: 'var(--muted)',
+              }}
+            >
               Needs attention
             </h2>
-            <Link to={`/w/${workspace.id}/dlq`} style={{ fontSize: '12px', color: 'var(--brand)', textDecoration: 'none' }}>
+            <Link
+              to={`/w/${workspace.id}/dlq`}
+              style={{ fontSize: '12px', color: 'var(--brand)', textDecoration: 'none' }}
+            >
               View all Dead-Letter →
             </Link>
           </div>
           <div className="panel" style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
+            <table
+              style={{
+                width: '100%',
+                borderCollapse: 'collapse',
+                fontSize: '12px',
+                textAlign: 'left',
+              }}
+            >
               <thead>
-                <tr style={{ background: 'var(--surface-subtle)', borderBottom: '1px solid var(--rule)', color: 'var(--muted)' }}>
+                <tr
+                  style={{
+                    background: 'var(--surface-subtle)',
+                    borderBottom: '1px solid var(--rule)',
+                    color: 'var(--muted)',
+                  }}
+                >
                   <th style={{ padding: '8px 12px', fontWeight: 500 }}>Status</th>
                   <th style={{ padding: '8px 8px', fontWeight: 500 }}>Event · Endpoint</th>
                   <th style={{ padding: '8px 8px', fontWeight: 500 }}>Knock Trail</th>
-                  <th style={{ padding: '8px 12px', fontWeight: 500, textAlign: 'right' }}>Action</th>
+                  <th style={{ padding: '8px 12px', fontWeight: 500, textAlign: 'right' }}>
+                    Action
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {deadItems.map((item) => (
-                  <tr key={item.id} style={{ borderTop: '1px solid var(--rule)', background: 'var(--failed-tint)' }}>
+                  <tr
+                    key={item.id}
+                    style={{ borderTop: '1px solid var(--rule)', background: 'var(--failed-tint)' }}
+                  >
                     <td style={{ padding: '10px 12px', borderLeft: '3px solid var(--failed)' }}>
-                      <StatusBadge status={deriveDisplayStatus(item.status, item.attemptCount)} compact />
+                      <StatusBadge
+                        status={deriveDisplayStatus(item.status, item.attemptCount)}
+                        compact
+                      />
                     </td>
                     <td style={{ padding: '10px 8px' }}>
-                      <div className="mono" style={{ fontWeight: 600 }}>{item.eventType}</div>
+                      <div className="mono" style={{ fontWeight: 600 }}>
+                        {item.eventType}
+                      </div>
                       <div className="mono" style={{ color: 'var(--muted)' }}>
                         {item.endpointUrl.replace(/^https?:\/\//, '')}
                       </div>
@@ -252,9 +305,20 @@ export default function OverviewPage() {
           </div>
         </section>
       ) : (
-        <section style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px', color: 'var(--muted)' }}>
+        <section
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            fontSize: '13px',
+            color: 'var(--muted)',
+          }}
+        >
           <span>Recent deliveries are healthy.</span>
-          <Link to={`/w/${workspace.id}/deliveries`} style={{ color: 'var(--brand)', textDecoration: 'none' }}>
+          <Link
+            to={`/w/${workspace.id}/deliveries`}
+            style={{ color: 'var(--brand)', textDecoration: 'none' }}
+          >
             Open full Deliveries ledger →
           </Link>
         </section>
