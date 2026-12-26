@@ -26,7 +26,10 @@ async function readRawBody(req) {
 }
 
 export default async function handler(req, res) {
-  const url = req.url ?? '/';
+  const rawUrl = req.url ?? '/';
+  // Vercel rewrites `/auth/*` -> `/api/auth/*`, `/v1/*` -> `/api/v1/*`, etc.
+  // Strip the single leading `/api` prefix so upstream services receive the real path.
+  const url = rawUrl.startsWith('/api/') ? rawUrl.slice('/api'.length) : rawUrl;
   const isAuthRoute = url.startsWith('/auth/') || url.startsWith('/.well-known/jwks.json');
   const upstreamBase = isAuthRoute ? process.env.AUTH_SERVICE_ORIGIN : process.env.CORE_API_ORIGIN;
 
