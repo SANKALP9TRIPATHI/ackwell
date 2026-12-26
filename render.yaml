@@ -9,11 +9,10 @@ services:
     plan: free
     dockerfilePath: ./infra/docker/Dockerfile.node
     dockerContext: .
-    dockerBuildArgs:
-      - key: SERVICE
-        value: auth-service
     healthCheckPath: /auth/health
     envVars:
+      - key: SERVICE
+        value: auth-service
       - key: NODE_ENV
         value: production
       - key: LOG_LEVEL
@@ -59,11 +58,10 @@ services:
     plan: free
     dockerfilePath: ./infra/docker/Dockerfile.node
     dockerContext: .
-    dockerBuildArgs:
-      - key: SERVICE
-        value: core-api
     healthCheckPath: /ready
     envVars:
+      - key: SERVICE
+        value: core-api
       - key: NODE_ENV
         value: production
       - key: LOG_LEVEL
